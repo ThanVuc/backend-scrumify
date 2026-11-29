@@ -76,6 +76,7 @@ class UpdatePbiCommandHandlerTests {
         pbi = new Pbi();
         pbi.setBacklog(backlog);
         pbi.setEpic(epic);
+        pbi.setCreatedBy(user);
         pbi.setCode("SCRUM-1");
         pbi.setTitle("Original");
         pbi.setType(PbiType.FEATURE);

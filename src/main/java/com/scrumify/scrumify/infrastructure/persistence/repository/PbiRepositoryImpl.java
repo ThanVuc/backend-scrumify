@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -47,6 +48,11 @@ public class PbiRepositoryImpl implements PbiRepository {
     }
 
     @Override
+    public List<Pbi> saveAll(List<Pbi> pbis) {
+        return jpaPbiRepository.saveAll(pbis);
+    }
+
+    @Override
     public Optional<Pbi> findById(UUID pbiId) {
         return jpaPbiRepository.findByIdWithBacklogAndProject(pbiId);
     }
@@ -63,5 +69,20 @@ public class PbiRepositoryImpl implements PbiRepository {
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
         return jpaPbiRepository.findActiveByBacklogIdWithFilters(
                 backlogId, status, type, epicId, hasSearch, searchPattern);
+    }
+
+    @Override
+    public List<Pbi> findActiveByEpicId(UUID epicId) {
+        return jpaPbiRepository.findActiveByEpicId(epicId);
+    }
+
+    @Override
+    public List<Pbi> findActiveByEpicIdIn(Collection<UUID> epicIds) {
+        return jpaPbiRepository.findActiveByEpicIdIn(epicIds);
+    }
+
+    @Override
+    public List<Pbi> findActiveByIdInAndProjectId(Collection<UUID> pbiIds, UUID projectId) {
+        return jpaPbiRepository.findActiveByIdInAndProjectId(pbiIds, projectId);
     }
 }

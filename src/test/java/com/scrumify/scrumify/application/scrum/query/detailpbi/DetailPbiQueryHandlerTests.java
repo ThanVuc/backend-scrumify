@@ -62,6 +62,7 @@ class DetailPbiQueryHandlerTests {
         backlog.setProject(project);
         pbi = new Pbi();
         pbi.setBacklog(backlog);
+        pbi.setCreatedBy(user);
         pbi.setCode("SCRUM-1");
         pbi.setTitle("PBI 1");
         pbi.setType(PbiType.BUG);
@@ -80,6 +81,7 @@ class DetailPbiQueryHandlerTests {
         task.setPriority(TaskPriority.HIGH);
         task.setPosition(0);
         task.setAssignee(user);
+        task.setCreatedBy(user);
 
         when(pbiRepository.findActiveById(pbi.getId())).thenReturn(Optional.of(pbi));
         when(projectRepository.findDetailByIdAndUserId(project.getId(), user.getId()))
@@ -91,9 +93,13 @@ class DetailPbiQueryHandlerTests {
 
         assertThat(result.pbi().id()).isEqualTo(pbi.getId());
         assertThat(result.pbi().type()).isEqualTo("bug");
+        assertThat(result.pbi().createdBy().id()).isEqualTo(user.getId());
+        assertThat(result.pbi().createdBy().name()).isEqualTo("Alex");
         assertThat(result.tasks()).hasSize(1);
         assertThat(result.tasks().getFirst().title()).isEqualTo("Fix bug");
         assertThat(result.tasks().getFirst().assigneeName()).isEqualTo("Alex");
+        assertThat(result.tasks().getFirst().createdBy().id()).isEqualTo(user.getId());
+        assertThat(result.tasks().getFirst().createdBy().name()).isEqualTo("Alex");
     }
 
     @Test

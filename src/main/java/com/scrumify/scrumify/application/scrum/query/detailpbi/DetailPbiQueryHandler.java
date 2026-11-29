@@ -74,6 +74,11 @@ public class DetailPbiQueryHandler {
                         task.getPriority().name(),
                         task.getPosition(),
                         task.getEstimatedTimeHour(),
+                        task.getCreatedBy() == null
+                                ? null
+                                : new PbiResult.UserSummaryResult(
+                                        task.getCreatedBy().getId(),
+                                        task.getCreatedBy().getFullName()),
                         task.getCreatedAt(),
                         task.getUpdatedAt(),
                         task.getArchivedAt()))

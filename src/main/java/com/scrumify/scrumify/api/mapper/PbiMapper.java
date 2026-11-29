@@ -95,6 +95,9 @@ public final class PbiMapper {
                 ? null
                 : new PbiResponse.EpicSummary(result.epic().id(), result.epic().name());
         var sprint = toSprintSummary(result.sprint());
+        var createdBy = result.createdBy() == null
+                ? null
+                : new PbiResponse.UserSummary(result.createdBy().id(), result.createdBy().name());
         return new PbiResponse(
                 result.id(),
                 result.code(),
@@ -108,6 +111,7 @@ public final class PbiMapper {
                 result.status(),
                 result.priority(),
                 result.storyPoints(),
+                createdBy,
                 result.createdAt(),
                 result.updatedAt(),
                 result.archivedAt());
@@ -118,6 +122,9 @@ public final class PbiMapper {
         var assignee = task.assigneeId() == null
                 ? null
                 : new TaskResponse.UserSummary(task.assigneeId(), task.assigneeName());
+        var createdBy = task.createdBy() == null
+                ? null
+                : new TaskResponse.UserSummary(task.createdBy().id(), task.createdBy().name());
         return new TaskResponse(
                 task.id(),
                 pbiSummary,
@@ -132,6 +139,7 @@ public final class PbiMapper {
                 task.priority(),
                 task.position(),
                 task.estimatedTimeHour(),
+                createdBy,
                 task.createdAt(),
                 task.updatedAt(),
                 task.archivedAt());

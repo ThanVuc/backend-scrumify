@@ -3,6 +3,7 @@ package com.scrumify.scrumify.application.scrum.command.createpbi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.application.scrum.repository.BacklogRepository;
@@ -28,6 +29,7 @@ import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 @Service
 public class CreatePbiCommandHandler {
     private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     private final BacklogRepository backlogRepository;
     private final EpicRepository epicRepository;
@@ -37,6 +39,7 @@ public class CreatePbiCommandHandler {
 
     public CreatePbiCommandHandler(
             CurrentUserService currentUserService,
+            UserRepository userRepository,
             ProjectRepository projectRepository,
             BacklogRepository backlogRepository,
             EpicRepository epicRepository,
@@ -44,6 +47,7 @@ public class CreatePbiCommandHandler {
             PbiRepository pbiRepository,
             SprintPbiRepository sprintPbiRepository) {
         this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
         this.projectRepository = projectRepository;
         this.backlogRepository = backlogRepository;
         this.epicRepository = epicRepository;
@@ -58,6 +62,9 @@ public class CreatePbiCommandHandler {
         if (claim == null) {
             throw new UserNotFoundException();
         }
+
+        var creator = userRepository.findById(claim.id())
+                .orElseThrow(UserNotFoundException::new);
 
         var project = projectRepository.findByIdAndUserIdForUpdate(command.projectId(), claim.id())
                 .orElseThrow(ProjectNotFoundException::new);
@@ -87,6 +94,7 @@ public class CreatePbiCommandHandler {
         var pbi = new Pbi();
         pbi.setBacklog(backlog);
         pbi.setEpic(epic);
+        pbi.setCreatedBy(creator);
         pbi.setCode(project.getCodePrefix() + "-" + issueNumber);
         pbi.setTitle(command.title().trim());
         pbi.setDescription(command.description());

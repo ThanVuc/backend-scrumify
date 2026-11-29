@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.application.scrum.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,7 +15,11 @@ public interface PbiRepository {
     long countBacklogByProjectId(UUID projectId);
     long countDebtByProjectId(UUID projectId);
     Pbi save(Pbi pbi);
+    List<Pbi> saveAll(List<Pbi> pbis);
     Optional<Pbi> findById(UUID pbiId);
     Optional<Pbi> findActiveById(UUID pbiId);
     List<Pbi> findActiveByBacklogId(UUID backlogId, PbiStatus status, PbiType type, UUID epicId, String search);
+    List<Pbi> findActiveByEpicId(UUID epicId);
+    List<Pbi> findActiveByEpicIdIn(Collection<UUID> epicIds);
+    List<Pbi> findActiveByIdInAndProjectId(Collection<UUID> pbiIds, UUID projectId);
 }

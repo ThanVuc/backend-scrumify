@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import com.scrumify.scrumify.domain.entity.project.Project;
+import com.scrumify.scrumify.domain.entity.user.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,7 +34,17 @@ public class Epic {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
+    @Setter
     private Project project;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "created_by", nullable = false)
+    @Setter
+    private User createdBy;
+
+    @Column(nullable = false, length = 32)
+    @Setter
+    private String code;
 
     @Column(nullable = false, length = 128)
     @Setter
@@ -52,4 +63,8 @@ public class Epic {
     @Column(name = "archived_at")
     @Setter
     private Instant archivedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

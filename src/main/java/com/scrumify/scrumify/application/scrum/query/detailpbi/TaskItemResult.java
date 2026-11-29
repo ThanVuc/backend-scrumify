@@ -24,6 +24,7 @@ public record TaskItemResult(
         String priority,
         Integer position,
         BigDecimal estimatedTimeHour,
+        PbiResult.UserSummaryResult createdBy,
         Instant createdAt,
         Instant updatedAt,
         Instant archivedAt) {

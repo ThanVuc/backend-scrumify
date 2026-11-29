@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
@@ -36,6 +37,7 @@ import com.scrumify.scrumify.domain.exception.SprintCompletedException;
 class CreatePbiCommandHandlerTests {
 
     private CurrentUserService currentUserService;
+    private UserRepository userRepository;
     private ProjectRepository projectRepository;
     private BacklogRepository backlogRepository;
     private EpicRepository epicRepository;
@@ -51,6 +53,7 @@ class CreatePbiCommandHandlerTests {
     @BeforeEach
     void setUp() {
         currentUserService = mock(CurrentUserService.class);
+        userRepository = mock(UserRepository.class);
         projectRepository = mock(ProjectRepository.class);
         backlogRepository = mock(BacklogRepository.class);
         epicRepository = mock(EpicRepository.class);
@@ -58,7 +61,7 @@ class CreatePbiCommandHandlerTests {
         pbiRepository = mock(PbiRepository.class);
         sprintPbiRepository = mock(SprintPbiRepository.class);
         handler = new CreatePbiCommandHandler(
-                currentUserService, projectRepository, backlogRepository,
+                currentUserService, userRepository, projectRepository, backlogRepository,
                 epicRepository, sprintRepository, pbiRepository, sprintPbiRepository);
 
         user = new User("Owner", "owner@example.com", "hash", UserRole.MEMBER, UserStatus.ACTIVE, null);
@@ -69,6 +72,7 @@ class CreatePbiCommandHandlerTests {
 
         when(currentUserService.getCurrentUser())
                 .thenReturn(new JwtClaim(user.getId(), user.getFullName(), user.getEmail(), "MEMBER"));
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(projectRepository.findByIdAndUserIdForUpdate(project.getId(), user.getId()))
                 .thenReturn(Optional.of(project));
         when(backlogRepository.findByProjectId(project.getId())).thenReturn(Optional.of(backlog));
@@ -98,6 +102,7 @@ class CreatePbiCommandHandlerTests {
         assertThat(result.type()).isEqualTo("feature");
         assertThat(result.epic().id()).isEqualTo(epic.getId());
         assertThat(result.sprint().id()).isEqualTo(sprint.getId());
+        assertThat(result.createdBy()).isEqualTo(new PbiResult.UserSummaryResult(user.getId(), "Owner"));
         verify(sprintPbiRepository).save(any());
     }
 

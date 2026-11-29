@@ -89,11 +89,13 @@ class PbiControllerTests {
         UUID projectId = UUID.randomUUID();
         UUID pbiId = UUID.randomUUID();
         UUID backlogId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         Instant now = Instant.parse("2026-11-28T00:00:00Z");
 
         when(createPbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-1", backlogId, null, null, null,
-                "Add board", null, "feature", "TODO", "MEDIUM", 5, now, now, null));
+                "Add board", null, "feature", "TODO", "MEDIUM", 5,
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
 
         mockMvc.perform(post("/api/v1/projects/{projectId}/pbis", projectId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -103,7 +105,9 @@ class PbiControllerTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(pbiId.toString()))
                 .andExpect(jsonPath("$.code").value("SCRUM-1"))
-                .andExpect(jsonPath("$.priority").value("MEDIUM"));
+                .andExpect(jsonPath("$.priority").value("MEDIUM"))
+                .andExpect(jsonPath("$.createdBy.id").value(userId.toString()))
+                .andExpect(jsonPath("$.createdBy.name").value("Alex"));
     }
 
     @Test
@@ -122,16 +126,19 @@ class PbiControllerTests {
     void detail_returns200() throws Exception {
         UUID pbiId = UUID.randomUUID();
         UUID backlogId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         Instant now = Instant.parse("2026-11-28T00:00:00Z");
 
         PbiResult pbiResult = new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
-                "Detail", null, "bug", "INPROGRESS", "HIGH", 3, now, now, null);
+                "Detail", null, "bug", "INPROGRESS", "HIGH", 3,
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
         when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(pbiResult, List.of()));
 
         mockMvc.perform(get("/api/v1/pbis/{pbiId}", pbiId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pbi.id").value(pbiId.toString()))
+                .andExpect(jsonPath("$.pbi.createdBy.id").value(userId.toString()))
                 .andExpect(jsonPath("$.tasks").isArray());
     }
 
@@ -139,11 +146,13 @@ class PbiControllerTests {
     void update_tracksExplicitNullVsOmittedFields() throws Exception {
         UUID pbiId = UUID.randomUUID();
         UUID backlogId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
         Instant now = Instant.parse("2026-11-28T00:00:00Z");
 
         when(updatePbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
-                "Detail", null, "bug", "DONE", "HIGH", 3, now, now, null));
+                "Detail", null, "bug", "DONE", "HIGH", 3,
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
 
         mockMvc.perform(patch("/api/v1/pbis/{pbiId}", pbiId)
                         .contentType(MediaType.APPLICATION_JSON)

@@ -77,6 +77,7 @@ class ListPbiQueryHandlerTests {
         Pbi pbi = new Pbi();
         pbi.setBacklog(backlog);
         pbi.setEpic(epic);
+        pbi.setCreatedBy(user);
         pbi.setCode("SCRUM-1");
         pbi.setTitle("Setup");
         pbi.setType(PbiType.FEATURE);
@@ -107,6 +108,7 @@ class ListPbiQueryHandlerTests {
         assertThat(item.epic().name()).isEqualTo("Core Epic");
         assertThat(item.sprint().name()).isEqualTo("Sprint 1");
         assertThat(item.sprint().status()).isEqualTo("ACTIVE");
+        assertThat(item.createdBy()).isEqualTo(new PbiResult.UserSummaryResult(user.getId(), "Member"));
     }
 
     @Test

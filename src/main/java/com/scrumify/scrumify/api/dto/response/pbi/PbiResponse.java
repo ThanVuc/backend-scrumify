@@ -16,6 +16,7 @@ public record PbiResponse(
         String status,
         String priority,
         Integer storyPoints,
+        UserSummary createdBy,
         Instant createdAt,
         Instant updatedAt,
         Instant archivedAt) {
@@ -24,5 +25,8 @@ public record PbiResponse(
     }
 
     public record SprintSummary(UUID id, String name, String status) {
+    }
+
+    public record UserSummary(UUID id, String name) {
     }
 }

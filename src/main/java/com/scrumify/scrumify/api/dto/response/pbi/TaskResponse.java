@@ -19,6 +19,7 @@ public record TaskResponse(
         String priority,
         Integer position,
         BigDecimal estimatedTimeHour,
+        UserSummary createdBy,
         Instant createdAt,
         Instant updatedAt,
         Instant archivedAt) {

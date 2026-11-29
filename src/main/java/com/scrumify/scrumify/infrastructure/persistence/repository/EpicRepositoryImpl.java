@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,7 +19,27 @@ public class EpicRepositoryImpl implements EpicRepository {
     }
 
     @Override
+    public Epic save(Epic epic) {
+        return jpaEpicRepository.save(epic);
+    }
+
+    @Override
+    public Optional<Epic> findById(UUID epicId) {
+        return jpaEpicRepository.findByIdWithProjectAndCreator(epicId);
+    }
+
+    @Override
+    public Optional<Epic> findActiveById(UUID epicId) {
+        return jpaEpicRepository.findActiveByIdWithProjectAndCreator(epicId);
+    }
+
+    @Override
     public Optional<Epic> findActiveByIdAndProjectId(UUID epicId, UUID projectId) {
         return jpaEpicRepository.findByIdAndProjectIdAndArchivedAtIsNull(epicId, projectId);
+    }
+
+    @Override
+    public List<Epic> findActiveByProjectId(UUID projectId) {
+        return jpaEpicRepository.findActiveByProjectIdWithCreator(projectId);
     }
 }

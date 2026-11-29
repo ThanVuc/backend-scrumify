@@ -13,6 +13,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
     @Query("""
             select t from Task t
             left join fetch t.assignee
+            join fetch t.createdBy
             where t.pbi.id = :pbiId and t.archivedAt is null
             order by t.position asc, t.createdAt asc
             """)

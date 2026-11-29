@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,6 +57,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            join fetch p.createdBy
             join fetch p.backlog b
             join fetch b.project
             where p.id = :pbiId
@@ -65,6 +67,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            join fetch p.createdBy
             join fetch p.backlog b
             join fetch b.project
             where p.id = :pbiId and p.archivedAt is null
@@ -74,6 +77,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            join fetch p.createdBy
             where p.backlog.id = :backlogId
               and p.archivedAt is null
               and (:status is null or p.status = :status)
@@ -102,4 +106,27 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             @Param("epicId") UUID epicId,
             @Param("hasSearch") boolean hasSearch,
             @Param("searchPattern") String searchPattern);
+
+    @Query("""
+            select p from Pbi p
+            where p.epic.id = :epicId and p.archivedAt is null
+            order by p.createdAt desc
+            """)
+    List<Pbi> findActiveByEpicId(@Param("epicId") UUID epicId);
+
+    @Query("""
+            select p from Pbi p
+            where p.epic.id in :epicIds and p.archivedAt is null
+            """)
+    List<Pbi> findActiveByEpicIdIn(@Param("epicIds") Collection<UUID> epicIds);
+
+    @Query("""
+            select p from Pbi p
+            where p.id in :pbiIds
+              and p.backlog.project.id = :projectId
+              and p.archivedAt is null
+            """)
+    List<Pbi> findActiveByIdInAndProjectId(
+            @Param("pbiIds") Collection<UUID> pbiIds,
+            @Param("projectId") UUID projectId);
 }
