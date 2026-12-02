@@ -13,6 +13,7 @@ import com.scrumify.scrumify.domain.entity.member.Member;
 
 public interface JpaMemberRepository extends JpaRepository<Member, UUID> {
     List<Member> findByProjectIdOrderByJoinedAtAsc(UUID projectId);
+    boolean existsByProjectIdAndUserId(UUID projectId, UUID userId);
 
     @Query("select m.user.id from Member m where m.project.id = :projectId and m.user.id in :userIds")
     Set<UUID> findUserIdsByProjectIdAndUserIdIn(

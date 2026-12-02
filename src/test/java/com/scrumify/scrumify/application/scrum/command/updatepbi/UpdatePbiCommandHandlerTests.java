@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +30,6 @@ import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.domain.entity.project.Project;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
-import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserRole;
@@ -92,17 +90,13 @@ class UpdatePbiCommandHandlerTests {
     }
 
     @Test
-    void handle_updatesPartialFieldsClearsNullEpicAndSprintAndMovesToTop() {
+    void handle_clearsNullSprintPreservingHistoryAndAssignsNewSprintRecordingHistory() {
         Sprint oldSprint = new Sprint();
         oldSprint.setName("Old Sprint");
         oldSprint.setStatus(SprintStatus.PLANNED);
-        SprintPbi oldLink = new SprintPbi();
-        oldLink.setSprint(oldSprint);
-        oldLink.setPbi(pbi);
+        pbi.setSprint(oldSprint);
 
-        when(sprintPbiRepository.findCurrentByPbiId(pbi.getId())).thenReturn(List.of(oldLink));
-
-        PbiResult result = handler.handle(new UpdatePbiCommand(
+        PbiResult cleared = handler.handle(new UpdatePbiCommand(
                 pbi.getId(),
                 true, "Updated Title",
                 false, null,
@@ -115,19 +109,33 @@ class UpdatePbiCommandHandlerTests {
                 true,
                 null));
 
-        assertThat(result.title()).isEqualTo("Updated Title");
-        assertThat(result.priority()).isEqualTo("HIGHEST");
-        assertThat(result.status()).isEqualTo("INPROGRESS");
-        assertThat(result.epicId()).isNull();
-        assertThat(result.sprint()).isNull();
+        assertThat(cleared.title()).isEqualTo("Updated Title");
+        assertThat(cleared.priority()).isEqualTo("HIGHEST");
+        assertThat(cleared.status()).isEqualTo("INPROGRESS");
+        assertThat(cleared.epicId()).isNull();
+        assertThat(cleared.sprint()).isNull();
         assertThat(pbi.getMoveToTopAt()).isNotNull();
-        verify(sprintPbiRepository).deleteAll(List.of(oldLink));
+        verify(sprintPbiRepository, never()).deleteAll(any());
+
+        Sprint nextSprint = new Sprint();
+        nextSprint.setName("Sprint 2");
+        nextSprint.setStatus(SprintStatus.ACTIVE);
+        when(sprintRepository.findByIdAndProjectId(nextSprint.getId(), project.getId()))
+                .thenReturn(Optional.of(nextSprint));
+        when(sprintPbiRepository.existsBySprintIdAndPbiId(nextSprint.getId(), pbi.getId()))
+                .thenReturn(false);
+
+        PbiResult assigned = handler.handle(new UpdatePbiCommand(
+                pbi.getId(), false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, true, nextSprint.getId(), null, null));
+
+        assertThat(assigned.sprint().id()).isEqualTo(nextSprint.getId());
+        verify(sprintPbiRepository).save(any());
     }
 
     @Test
     void handle_archiveIsIdempotentAndArchivedPbiRejectsNormalUpdatesWith404() {
         pbi.setArchivedAt(Instant.parse("2026-11-20T00:00:00Z"));
-        when(sprintPbiRepository.findCurrentByPbiId(pbi.getId())).thenReturn(List.of());
 
         PbiResult archivedResult = handler.handle(new UpdatePbiCommand(
                 pbi.getId(), false, null, false, null, false, null, false, null,

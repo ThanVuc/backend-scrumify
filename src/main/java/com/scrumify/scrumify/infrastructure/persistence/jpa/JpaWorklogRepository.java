@@ -1,10 +1,26 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.scrumify.scrumify.domain.entity.worklog.Worklog;
 
 public interface JpaWorklogRepository extends JpaRepository<Worklog, UUID> {
+    @Query("""
+            select w from Worklog w
+            join fetch w.assignee
+            join fetch w.task t
+            join fetch t.pbi p
+            join fetch p.backlog b
+            join fetch b.project
+            where w.id = :worklogId
+            """)
+    Optional<Worklog> findByIdWithTaskAndProject(@Param("worklogId") UUID worklogId);
+
+    List<Worklog> findByTaskIdOrderByCreatedAtDesc(UUID taskId);
 }

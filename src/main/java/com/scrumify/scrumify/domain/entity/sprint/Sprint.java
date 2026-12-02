@@ -37,6 +37,7 @@ public class Sprint {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
+    @Setter
     private Project project;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

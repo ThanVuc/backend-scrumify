@@ -1,7 +1,6 @@
 package com.scrumify.scrumify.application.scrum.command.updatepbi;
 
 import java.time.Instant;
-import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +12,6 @@ import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
-import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.exception.EpicNotFoundException;
@@ -60,16 +58,13 @@ public class UpdatePbiCommandHandler {
         projectRepository.findDetailByIdAndUserId(projectId, claim.id())
                 .orElseThrow(PbiNotFoundException::new);
 
-        List<SprintPbi> currentSprintPbis = sprintPbiRepository.findCurrentByPbiId(pbi.getId());
-        Sprint currentSprint = currentSprintPbis.isEmpty() ? null : currentSprintPbis.getFirst().getSprint();
-
         if (Boolean.TRUE.equals(command.archived())) {
             if (pbi.getArchivedAt() == null) {
                 pbi.setArchivedAt(Instant.now());
                 pbi.touchUpdatedAt();
                 pbi = pbiRepository.save(pbi);
             }
-            return PbiResult.from(pbi, currentSprint);
+            return PbiResult.from(pbi, pbi.getSprint());
         }
 
         if (pbi.getArchivedAt() != null) {
@@ -86,13 +81,9 @@ public class UpdatePbiCommandHandler {
             }
         }
 
-        Sprint resultSprint = currentSprint;
         if (command.sprintIdPresent()) {
             if (command.sprintId() == null) {
-                if (!currentSprintPbis.isEmpty()) {
-                    sprintPbiRepository.deleteAll(currentSprintPbis);
-                }
-                resultSprint = null;
+                pbi.setSprint(null);
             } else {
                 var targetSprint = sprintRepository.findByIdAndProjectId(command.sprintId(), projectId)
                         .orElseThrow(SprintNotFoundException::new);
@@ -100,21 +91,13 @@ public class UpdatePbiCommandHandler {
                     throw new SprintCompletedException();
                 }
 
-                boolean alreadyLinked = currentSprintPbis.stream()
-                        .anyMatch(sp -> sp.getSprint().getId().equals(targetSprint.getId()));
-                List<SprintPbi> toRemove = currentSprintPbis.stream()
-                        .filter(sp -> !sp.getSprint().getId().equals(targetSprint.getId()))
-                        .toList();
-                if (!toRemove.isEmpty()) {
-                    sprintPbiRepository.deleteAll(toRemove);
-                }
-                if (!alreadyLinked) {
+                pbi.setSprint(targetSprint);
+                if (!sprintPbiRepository.existsBySprintIdAndPbiId(targetSprint.getId(), pbi.getId())) {
                     var sprintPbi = new SprintPbi();
                     sprintPbi.setSprint(targetSprint);
                     sprintPbi.setPbi(pbi);
                     sprintPbiRepository.save(sprintPbi);
                 }
-                resultSprint = targetSprint;
             }
         }
 
@@ -142,6 +125,6 @@ public class UpdatePbiCommandHandler {
 
         pbi.touchUpdatedAt();
         var savedPbi = pbiRepository.save(pbi);
-        return PbiResult.from(savedPbi, resultSprint);
+        return PbiResult.from(savedPbi, savedPbi.getSprint());
     }
 }

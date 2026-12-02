@@ -87,7 +87,10 @@ public final class PbiMapper {
         var tasks = result.tasks().stream()
                 .map(PbiMapper::toTaskResponse)
                 .toList();
-        return new PbiDetailResponse(toPbiResponse(result.pbi()), tasks);
+        var comments = result.comments().stream()
+                .map(CommentMapper::toCommentResponse)
+                .toList();
+        return new PbiDetailResponse(toPbiResponse(result.pbi()), tasks, comments);
     }
 
     public static PbiResponse toPbiResponse(PbiResult result) {
@@ -117,7 +120,7 @@ public final class PbiMapper {
                 result.archivedAt());
     }
 
-    private static TaskResponse toTaskResponse(TaskItemResult task) {
+    public static TaskResponse toTaskResponse(TaskItemResult task) {
         var pbiSummary = new TaskResponse.PbiSummary(task.pbiId(), task.pbiTitle(), task.pbiCode());
         var assignee = task.assigneeId() == null
                 ? null
@@ -127,6 +130,7 @@ public final class PbiMapper {
                 : new TaskResponse.UserSummary(task.createdBy().id(), task.createdBy().name());
         return new TaskResponse(
                 task.id(),
+                task.code(),
                 pbiSummary,
                 assignee,
                 toSprintSummary(task.sprint()),
@@ -137,7 +141,6 @@ public final class PbiMapper {
                 task.startDate(),
                 task.dueDate(),
                 task.priority(),
-                task.position(),
                 task.estimatedTimeHour(),
                 createdBy,
                 task.createdAt(),

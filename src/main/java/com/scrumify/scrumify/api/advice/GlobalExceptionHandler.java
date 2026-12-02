@@ -4,6 +4,7 @@ import com.scrumify.scrumify.api.dto.response.common.ApiErrorResponse;
 import com.scrumify.scrumify.api.dto.response.common.ValidationErrorResponse;
 import com.scrumify.scrumify.domain.exception.BusinessValidationException;
 import com.scrumify.scrumify.domain.exception.ConflictException;
+import com.scrumify.scrumify.domain.exception.ForbiddenException;
 import com.scrumify.scrumify.domain.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -38,6 +40,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessValidationException.class)
     public ResponseEntity<ApiErrorResponse> handleBusinessValidation(BusinessValidationException ex, HttpServletRequest request) {
         return buildResponse(ex.getCode(), ex.getDetail(), request, HttpStatus.UNPROCESSABLE_ENTITY, ex);
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiErrorResponse> handleForbidden(ForbiddenException ex, HttpServletRequest request) {
+        return buildResponse(ex.getCode(), ex.getDetail(), request, HttpStatus.FORBIDDEN, ex);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -81,6 +88,14 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
         List<ValidationErrorResponse.FieldError> errors = List.of(
                 new ValidationErrorResponse.FieldError(ex.getName(), "Invalid value for " + ex.getName()));
+        return buildValidationResponse(errors, request, ex);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ValidationErrorResponse> handleMissingRequestParam(
+            MissingServletRequestParameterException ex, HttpServletRequest request) {
+        List<ValidationErrorResponse.FieldError> errors = List.of(
+                new ValidationErrorResponse.FieldError(ex.getParameterName(), ex.getParameterName() + " is required"));
         return buildValidationResponse(errors, request, ex);
     }
 

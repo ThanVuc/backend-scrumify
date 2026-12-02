@@ -1,0 +1,102 @@
+package com.scrumify.scrumify.api.mapper;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.scrumify.scrumify.api.dto.request.task.CreateTaskRequest;
+import com.scrumify.scrumify.api.dto.request.task.UpdateTaskRequest;
+import com.scrumify.scrumify.api.dto.response.pbi.TaskResponse;
+import com.scrumify.scrumify.api.dto.response.task.TaskDetailResponse;
+import com.scrumify.scrumify.api.dto.response.task.TaskListResponse;
+import com.scrumify.scrumify.application.scrum.command.createtask.CreateTaskCommand;
+import com.scrumify.scrumify.application.scrum.command.updatetask.UpdateTaskCommand;
+import com.scrumify.scrumify.application.scrum.query.detailpbi.TaskItemResult;
+import com.scrumify.scrumify.application.scrum.query.detailtask.TaskDetailResult;
+import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQuery;
+import com.scrumify.scrumify.domain.entity.task.TaskPriority;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+
+public final class TaskMapper {
+    private TaskMapper() {
+        throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
+    }
+
+    public static CreateTaskCommand toCreateTaskCommand(UUID projectId, CreateTaskRequest request) {
+        return new CreateTaskCommand(
+                projectId,
+                request.title(),
+                request.description(),
+                request.pbiId(),
+                request.isDebt(),
+                request.assigneeId(),
+                request.startDate(),
+                request.dueDate(),
+                TaskPriority.valueOf(request.priority()),
+                request.estimatedTimeHour());
+    }
+
+    public static ListTaskQuery toListTaskQuery(
+            UUID projectId,
+            UUID pbiId,
+            Boolean isDebt,
+            String status,
+            String priority,
+            UUID assigneeId,
+            UUID sprintId) {
+        return new ListTaskQuery(
+                projectId,
+                pbiId,
+                isDebt,
+                status == null ? null : TaskStatus.valueOf(status),
+                priority == null ? null : TaskPriority.valueOf(priority),
+                assigneeId,
+                sprintId);
+    }
+
+    public static UpdateTaskCommand toUpdateTaskCommand(UUID projectId, UUID taskId, UpdateTaskRequest request) {
+        return new UpdateTaskCommand(
+                projectId,
+                taskId,
+                request.isTitlePresent(),
+                request.getTitle(),
+                request.isDescriptionPresent(),
+                request.getDescription(),
+                request.isStatusPresent(),
+                request.isStatusPresent() && request.getStatus() != null
+                        ? TaskStatus.valueOf(request.getStatus())
+                        : null,
+                request.isPbiIdPresent(),
+                request.getPbiId(),
+                request.isDebtPresent(),
+                request.getIsDebt(),
+                request.isAssigneeIdPresent(),
+                request.getAssigneeId(),
+                request.isStartDatePresent(),
+                request.getStartDate(),
+                request.isDueDatePresent(),
+                request.getDueDate(),
+                request.isPriorityPresent(),
+                request.isPriorityPresent() && request.getPriority() != null
+                        ? TaskPriority.valueOf(request.getPriority())
+                        : null,
+                request.isEstimatedTimeHourPresent(),
+                request.getEstimatedTimeHour(),
+                request.getArchived());
+    }
+
+    public static TaskResponse toTaskResponse(TaskItemResult result) {
+        return PbiMapper.toTaskResponse(result);
+    }
+
+    public static TaskListResponse toTaskListResponse(List<TaskItemResult> results) {
+        return new TaskListResponse(results.stream().map(PbiMapper::toTaskResponse).toList());
+    }
+
+    public static TaskDetailResponse toTaskDetailResponse(TaskDetailResult result) {
+        return new TaskDetailResponse(
+                PbiMapper.toTaskResponse(result.task()),
+                result.checklists().stream().map(ChecklistMapper::toChecklistResponse).toList(),
+                result.worklogs().stream().map(WorklogMapper::toWorklogResponse).toList(),
+                result.comments().stream().map(CommentMapper::toCommentResponse).toList());
+    }
+}

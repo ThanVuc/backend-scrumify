@@ -38,6 +38,7 @@ public class Task {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "pbi_id", nullable = false)
+    @Setter
     private Pbi pbi;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -49,6 +50,10 @@ public class Task {
     @JoinColumn(name = "assignee_id")
     @Setter
     private User assignee;
+
+    @Column(nullable = false, length = 32)
+    @Setter
+    private String code;
 
     @Column(nullable = false, length = 256)
     @Setter
@@ -97,4 +102,8 @@ public class Task {
     @Column(name = "archived_at")
     @Setter
     private Instant archivedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

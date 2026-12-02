@@ -2,7 +2,6 @@ package com.scrumify.scrumify.application.scrum.query.listpbi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -18,7 +17,6 @@ import com.scrumify.scrumify.application.common.model.JwtClaim;
 import com.scrumify.scrumify.application.scrum.repository.BacklogRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
-import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.epic.Epic;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
@@ -27,7 +25,6 @@ import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.domain.entity.project.Project;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
-import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserRole;
@@ -40,7 +37,6 @@ class ListPbiQueryHandlerTests {
     private ProjectRepository projectRepository;
     private BacklogRepository backlogRepository;
     private PbiRepository pbiRepository;
-    private SprintPbiRepository sprintPbiRepository;
     private ListPbiQueryHandler handler;
 
     private User user;
@@ -53,9 +49,8 @@ class ListPbiQueryHandlerTests {
         projectRepository = mock(ProjectRepository.class);
         backlogRepository = mock(BacklogRepository.class);
         pbiRepository = mock(PbiRepository.class);
-        sprintPbiRepository = mock(SprintPbiRepository.class);
         handler = new ListPbiQueryHandler(
-                currentUserService, projectRepository, backlogRepository, pbiRepository, sprintPbiRepository);
+                currentUserService, projectRepository, backlogRepository, pbiRepository);
 
         user = new User("Member", "member@example.com", "hash", UserRole.MEMBER, UserStatus.ACTIVE, null);
         project = new Project(user, "Scrumify", "SCRUM", "desc");
@@ -74,9 +69,14 @@ class ListPbiQueryHandlerTests {
         Epic epic = new Epic();
         epic.setName("Core Epic");
 
+        Sprint sprint = new Sprint();
+        sprint.setName("Sprint 1");
+        sprint.setStatus(SprintStatus.ACTIVE);
+
         Pbi pbi = new Pbi();
         pbi.setBacklog(backlog);
         pbi.setEpic(epic);
+        pbi.setSprint(sprint);
         pbi.setCreatedBy(user);
         pbi.setCode("SCRUM-1");
         pbi.setTitle("Setup");
@@ -84,17 +84,8 @@ class ListPbiQueryHandlerTests {
         pbi.setStatus(PbiStatus.TODO);
         pbi.setPriority(PbiPriority.HIGH);
 
-        Sprint sprint = new Sprint();
-        sprint.setName("Sprint 1");
-        sprint.setStatus(SprintStatus.ACTIVE);
-
-        SprintPbi sprintPbi = new SprintPbi();
-        sprintPbi.setSprint(sprint);
-        sprintPbi.setPbi(pbi);
-
         when(pbiRepository.findActiveByBacklogId(backlog.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set"))
                 .thenReturn(List.of(pbi));
-        when(sprintPbiRepository.findCurrentByPbiIdIn(any())).thenReturn(List.of(sprintPbi));
 
         BacklogResult result = handler.handle(new ListPbiQuery(
                 project.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set"));

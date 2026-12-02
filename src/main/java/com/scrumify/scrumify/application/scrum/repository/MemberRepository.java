@@ -12,4 +12,5 @@ public interface MemberRepository {
     List<Member> saveAll(List<Member> members);
     List<Member> findByProjectId(UUID projectId);
     Set<UUID> findUserIdsByProjectIdAndUserIdIn(UUID projectId, Collection<UUID> userIds);
+    boolean existsByProjectIdAndUserId(UUID projectId, UUID userId);
 }

@@ -33,6 +33,7 @@ public class Checklist {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "task_id", nullable = false)
+    @Setter
     private Task task;
 
     @Column(nullable = false, length = 256)
@@ -48,4 +49,8 @@ public class Checklist {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

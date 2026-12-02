@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record TaskResponse(
         UUID id,
+        String code,
         PbiSummary pbi,
         UserSummary assignee,
         PbiResponse.SprintSummary sprint,
@@ -17,7 +18,6 @@ public record TaskResponse(
         LocalDate startDate,
         LocalDate dueDate,
         String priority,
-        Integer position,
         BigDecimal estimatedTimeHour,
         UserSummary createdBy,
         Instant createdAt,

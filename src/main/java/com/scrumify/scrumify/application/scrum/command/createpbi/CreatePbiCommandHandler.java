@@ -94,6 +94,7 @@ public class CreatePbiCommandHandler {
         var pbi = new Pbi();
         pbi.setBacklog(backlog);
         pbi.setEpic(epic);
+        pbi.setSprint(sprint);
         pbi.setCreatedBy(creator);
         pbi.setCode(project.getCodePrefix() + "-" + issueNumber);
         pbi.setTitle(command.title().trim());

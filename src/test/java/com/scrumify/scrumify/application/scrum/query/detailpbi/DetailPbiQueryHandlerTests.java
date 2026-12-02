@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
+import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
-import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
@@ -37,8 +37,8 @@ class DetailPbiQueryHandlerTests {
     private CurrentUserService currentUserService;
     private PbiRepository pbiRepository;
     private ProjectRepository projectRepository;
-    private SprintPbiRepository sprintPbiRepository;
     private TaskRepository taskRepository;
+    private CommentRepository commentRepository;
     private DetailPbiQueryHandler handler;
 
     private User user;
@@ -51,10 +51,10 @@ class DetailPbiQueryHandlerTests {
         currentUserService = mock(CurrentUserService.class);
         pbiRepository = mock(PbiRepository.class);
         projectRepository = mock(ProjectRepository.class);
-        sprintPbiRepository = mock(SprintPbiRepository.class);
         taskRepository = mock(TaskRepository.class);
+        commentRepository = mock(CommentRepository.class);
         handler = new DetailPbiQueryHandler(
-                currentUserService, pbiRepository, projectRepository, sprintPbiRepository, taskRepository);
+                currentUserService, pbiRepository, projectRepository, taskRepository, commentRepository);
 
         user = new User("Alex", "alex@example.com", "hash", UserRole.MEMBER, UserStatus.ACTIVE, null);
         project = new Project(user, "Scrumify", "SCRUM", "desc");
@@ -76,18 +76,19 @@ class DetailPbiQueryHandlerTests {
     @Test
     void handle_returnsPbiDetailWithOrderedTasks() {
         Task task = new Task();
+        task.setPbi(pbi);
+        task.setCode("SCRUM-2");
         task.setTitle("Fix bug");
         task.setStatus(TaskStatus.TODO);
         task.setPriority(TaskPriority.HIGH);
-        task.setPosition(0);
         task.setAssignee(user);
         task.setCreatedBy(user);
 
         when(pbiRepository.findActiveById(pbi.getId())).thenReturn(Optional.of(pbi));
         when(projectRepository.findDetailByIdAndUserId(project.getId(), user.getId()))
                 .thenReturn(Optional.of(project));
-        when(sprintPbiRepository.findCurrentByPbiId(pbi.getId())).thenReturn(List.of());
-        when(taskRepository.findActiveByPbiIdOrderByPositionAsc(pbi.getId())).thenReturn(List.of(task));
+        when(taskRepository.findActiveByPbiIdOrderByCreatedAtAsc(pbi.getId())).thenReturn(List.of(task));
+        when(commentRepository.findByPbiIdOrderByCreatedAtAsc(pbi.getId())).thenReturn(List.of());
 
         PbiDetailResult result = handler.handle(new DetailPbiQuery(pbi.getId()));
 
@@ -96,6 +97,7 @@ class DetailPbiQueryHandlerTests {
         assertThat(result.pbi().createdBy().id()).isEqualTo(user.getId());
         assertThat(result.pbi().createdBy().name()).isEqualTo("Alex");
         assertThat(result.tasks()).hasSize(1);
+        assertThat(result.comments()).isEmpty();
         assertThat(result.tasks().getFirst().title()).isEqualTo("Fix bug");
         assertThat(result.tasks().getFirst().assigneeName()).isEqualTo("Alex");
         assertThat(result.tasks().getFirst().createdBy().id()).isEqualTo(user.getId());

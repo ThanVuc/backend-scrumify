@@ -18,12 +18,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             select count(p) from Pbi p
             where p.backlog.project.id = :projectId
               and p.archivedAt is null
-              and p.id in (
-                  select sp.pbi.id from SprintPbi sp
-                  join sp.sprint s
-                  where s.project.id = :projectId
-                    and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
-              )
+              and p.sprint is not null
+              and p.sprint.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
             """)
     long countActiveByProjectId(@Param("projectId") UUID projectId);
 
@@ -37,12 +33,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             select count(p) from Pbi p
             where p.backlog.project.id = :projectId
               and p.archivedAt is null
-              and p.id not in (
-                  select sp.pbi.id from SprintPbi sp
-                  join sp.sprint s
-                  where s.project.id = :projectId
-                    and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
-              )
+              and (p.sprint is null
+                   or p.sprint.status <> com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE)
             """)
     long countBacklogByProjectId(@Param("projectId") UUID projectId);
 
@@ -57,6 +49,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            left join fetch p.sprint
             join fetch p.createdBy
             join fetch p.backlog b
             join fetch b.project
@@ -67,6 +60,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            left join fetch p.sprint
             join fetch p.createdBy
             join fetch p.backlog b
             join fetch b.project
@@ -77,6 +71,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
             select p from Pbi p
             left join fetch p.epic
+            left join fetch p.sprint
             join fetch p.createdBy
             where p.backlog.id = :backlogId
               and p.archivedAt is null

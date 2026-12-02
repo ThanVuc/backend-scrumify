@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 
 public interface JpaSprintPbiRepository extends JpaRepository<SprintPbi, UUID> {
+    boolean existsBySprintIdAndPbiId(UUID sprintId, UUID pbiId);
     @Query("""
             select sp from SprintPbi sp
             join fetch sp.sprint s

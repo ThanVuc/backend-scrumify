@@ -27,4 +27,9 @@ public class SprintRepositoryImpl implements SprintRepository {
     public Optional<Sprint> findByIdAndProjectId(UUID sprintId, UUID projectId) {
         return jpaSprintRepository.findByIdAndProjectId(sprintId, projectId);
     }
+
+    @Override
+    public Optional<Sprint> findById(UUID sprintId) {
+        return jpaSprintRepository.findByIdWithProject(sprintId);
+    }
 }

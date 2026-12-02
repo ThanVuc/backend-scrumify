@@ -133,13 +133,14 @@ class PbiControllerTests {
                 pbiId, "SCRUM-2", backlogId, null, null, null,
                 "Detail", null, "bug", "INPROGRESS", "HIGH", 3,
                 new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
-        when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(pbiResult, List.of()));
+        when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(pbiResult, List.of(), List.of()));
 
         mockMvc.perform(get("/api/v1/pbis/{pbiId}", pbiId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pbi.id").value(pbiId.toString()))
                 .andExpect(jsonPath("$.pbi.createdBy.id").value(userId.toString()))
-                .andExpect(jsonPath("$.tasks").isArray());
+                .andExpect(jsonPath("$.tasks").isArray())
+                .andExpect(jsonPath("$.comments").isArray());
     }
 
     @Test

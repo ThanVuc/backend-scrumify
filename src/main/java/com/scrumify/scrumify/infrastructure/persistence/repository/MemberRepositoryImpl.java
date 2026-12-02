@@ -38,4 +38,9 @@ public class MemberRepositoryImpl implements MemberRepository {
     public Set<UUID> findUserIdsByProjectIdAndUserIdIn(UUID projectId, Collection<UUID> userIds) {
         return jpaMemberRepository.findUserIdsByProjectIdAndUserIdIn(projectId, userIds);
     }
+
+    @Override
+    public boolean existsByProjectIdAndUserId(UUID projectId, UUID userId) {
+        return jpaMemberRepository.existsByProjectIdAndUserId(projectId, userId);
+    }
 }

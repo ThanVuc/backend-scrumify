@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,14 +9,72 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.scrumify.scrumify.domain.entity.task.Task;
+import com.scrumify.scrumify.domain.entity.task.TaskPriority;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
 public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
     @Query("""
             select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
+            join fetch p.backlog b
+            join fetch b.project
+            left join fetch t.assignee
+            join fetch t.createdBy
+            where t.id = :taskId
+            """)
+    Optional<Task> findByIdWithDetails(@Param("taskId") UUID taskId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
+            join fetch p.backlog b
+            join fetch b.project
+            left join fetch t.assignee
+            join fetch t.createdBy
+            where t.id = :taskId and t.archivedAt is null
+            """)
+    Optional<Task> findActiveByIdWithDetails(@Param("taskId") UUID taskId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
             left join fetch t.assignee
             join fetch t.createdBy
             where t.pbi.id = :pbiId and t.archivedAt is null
-            order by t.position asc, t.createdAt asc
+            order by t.createdAt asc
             """)
-    List<Task> findActiveByPbiIdOrderByPositionAsc(@Param("pbiId") UUID pbiId);
+    List<Task> findActiveByPbiIdOrderByCreatedAtAsc(@Param("pbiId") UUID pbiId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
+            join p.backlog b
+            join b.project pr
+            join Member m on m.project = pr and m.user.id = :userId
+            left join fetch t.assignee
+            join fetch t.createdBy
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and pr.id = :projectId
+              and (:pbiId is null or p.id = :pbiId)
+              and (:isDebt is null or t.debt = :isDebt)
+              and (:status is null or t.status = :status)
+              and (:priority is null or t.priority = :priority)
+              and (:assigneeId is null or t.assignee.id = :assigneeId)
+              and (:sprintId is null or p.sprint.id = :sprintId)
+            order by t.createdAt asc
+            """)
+    List<Task> findActiveForUser(
+            @Param("userId") UUID userId,
+            @Param("projectId") UUID projectId,
+            @Param("pbiId") UUID pbiId,
+            @Param("isDebt") Boolean isDebt,
+            @Param("status") TaskStatus status,
+            @Param("priority") TaskPriority priority,
+            @Param("assigneeId") UUID assigneeId,
+            @Param("sprintId") UUID sprintId);
 }

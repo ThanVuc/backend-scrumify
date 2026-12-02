@@ -24,6 +24,11 @@ public class SprintPbiRepositoryImpl implements SprintPbiRepository {
     }
 
     @Override
+    public boolean existsBySprintIdAndPbiId(UUID sprintId, UUID pbiId) {
+        return jpaSprintPbiRepository.existsBySprintIdAndPbiId(sprintId, pbiId);
+    }
+
+    @Override
     public List<SprintPbi> findCurrentByPbiIdIn(Collection<UUID> pbiIds) {
         return jpaSprintPbiRepository.findCurrentByPbiIdIn(pbiIds);
     }

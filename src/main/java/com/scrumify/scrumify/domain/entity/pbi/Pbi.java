@@ -6,6 +6,7 @@ import java.util.UUID;
 import com.github.f4b6a3.uuid.UuidCreator;
 import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.epic.Epic;
+import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.user.User;
 
 import jakarta.persistence.Column;
@@ -44,6 +45,11 @@ public class Pbi {
     @JoinColumn(name = "epic_id")
     @Setter
     private Epic epic;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sprint_id")
+    @Setter
+    private Sprint sprint;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by", nullable = false)

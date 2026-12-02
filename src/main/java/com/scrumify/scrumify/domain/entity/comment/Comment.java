@@ -35,6 +35,7 @@ public class Comment {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @Setter
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -56,4 +57,8 @@ public class Comment {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

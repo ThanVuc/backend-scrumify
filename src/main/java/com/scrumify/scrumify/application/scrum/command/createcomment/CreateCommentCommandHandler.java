@@ -1,0 +1,62 @@
+package com.scrumify.scrumify.application.scrum.command.createcomment;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.scrumify.scrumify.application.auth.repository.UserRepository;
+import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
+import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
+import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
+import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.domain.entity.comment.Comment;
+import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
+import com.scrumify.scrumify.domain.exception.UserNotFoundException;
+
+@Service
+public class CreateCommentCommandHandler {
+    private final CurrentUserService currentUserService;
+    private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
+    private final MemberRepository memberRepository;
+    private final CommentRepository commentRepository;
+
+    public CreateCommentCommandHandler(
+            CurrentUserService currentUserService,
+            UserRepository userRepository,
+            TaskRepository taskRepository,
+            MemberRepository memberRepository,
+            CommentRepository commentRepository) {
+        this.currentUserService = currentUserService;
+        this.userRepository = userRepository;
+        this.taskRepository = taskRepository;
+        this.memberRepository = memberRepository;
+        this.commentRepository = commentRepository;
+    }
+
+    @Transactional
+    public CommentResult handle(CreateCommentCommand command) {
+        var claim = currentUserService.getCurrentUser();
+        if (claim == null) {
+            throw new UserNotFoundException();
+        }
+
+        var author = userRepository.findById(claim.id())
+                .orElseThrow(UserNotFoundException::new);
+
+        var task = taskRepository.findActiveById(command.taskId())
+                .orElseThrow(TaskNotFoundException::new);
+
+        var projectId = task.getPbi().getBacklog().getProject().getId();
+        if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
+            throw new TaskNotFoundException();
+        }
+
+        var comment = new Comment();
+        comment.setUser(author);
+        comment.setTask(task);
+        comment.setPbi(null);
+        comment.setContent(command.content().trim());
+
+        return CommentResult.from(commentRepository.save(comment));
+    }
+}

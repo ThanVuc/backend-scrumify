@@ -8,4 +8,5 @@ import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 public interface SprintRepository {
     Optional<Sprint> findActiveByProjectId(UUID projectId);
     Optional<Sprint> findByIdAndProjectId(UUID sprintId, UUID projectId);
+    Optional<Sprint> findById(UUID sprintId);
 }

@@ -35,10 +35,12 @@ public class Worklog {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "task_id", nullable = false)
+    @Setter
     private Task task;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "assignee_id", nullable = false)
+    @Setter
     private User assignee;
 
     @Column(name = "time_hours", nullable = false, precision = 10, scale = 2)
@@ -54,4 +56,8 @@ public class Worklog {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

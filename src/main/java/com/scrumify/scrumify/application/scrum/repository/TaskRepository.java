@@ -1,10 +1,25 @@
 package com.scrumify.scrumify.application.scrum.repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.task.Task;
+import com.scrumify.scrumify.domain.entity.task.TaskPriority;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
 public interface TaskRepository {
-    List<Task> findActiveByPbiIdOrderByPositionAsc(UUID pbiId);
+    Task save(Task task);
+    Optional<Task> findById(UUID taskId);
+    Optional<Task> findActiveById(UUID taskId);
+    List<Task> findActiveByPbiIdOrderByCreatedAtAsc(UUID pbiId);
+    List<Task> findActiveForUser(
+            UUID userId,
+            UUID projectId,
+            UUID pbiId,
+            Boolean isDebt,
+            TaskStatus status,
+            TaskPriority priority,
+            UUID assigneeId,
+            UUID sprintId);
 }
