@@ -109,12 +109,16 @@ class EpicControllerTests {
                         new EpicResult.UserSummaryResult(userId, "Alex"), now, now, null)),
                 new EpicListResult.EpicStatisticResult(1, 4, 50)));
 
-        mockMvc.perform(get("/api/v1/projects/{projectId}/epics", projectId))
+        mockMvc.perform(get("/api/v1/projects/{projectId}/epics", projectId)
+                        .param("search", "planning"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].code").value("SCRUM-10"))
                 .andExpect(jsonPath("$.items[0].statistic.completionPercentage").value(50))
                 .andExpect(jsonPath("$.statistic.totalEpics").value(1))
                 .andExpect(jsonPath("$.statistic.overallCompletion").value(50));
+
+        verify(listEpicQueryHandler).handle(argThat(q ->
+                q.projectId().equals(projectId) && "planning".equals(q.search())));
     }
 
     @Test

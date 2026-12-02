@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,7 +40,9 @@ public class EpicRepositoryImpl implements EpicRepository {
     }
 
     @Override
-    public List<Epic> findActiveByProjectId(UUID projectId) {
-        return jpaEpicRepository.findActiveByProjectIdWithCreator(projectId);
+    public List<Epic> findActiveByProjectId(UUID projectId, String search) {
+        boolean hasSearch = search != null && !search.isBlank();
+        String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
+        return jpaEpicRepository.findActiveByProjectIdWithCreator(projectId, hasSearch, searchPattern);
     }
 }

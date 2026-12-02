@@ -42,7 +42,8 @@ public final class TaskMapper {
             String status,
             String priority,
             UUID assigneeId,
-            UUID sprintId) {
+            UUID sprintId,
+            String search) {
         return new ListTaskQuery(
                 projectId,
                 pbiId,
@@ -50,7 +51,8 @@ public final class TaskMapper {
                 status == null ? null : TaskStatus.valueOf(status),
                 priority == null ? null : TaskPriority.valueOf(priority),
                 assigneeId,
-                sprintId);
+                sprintId,
+                search);
     }
 
     public static UpdateTaskCommand toUpdateTaskCommand(UUID projectId, UUID taskId, UpdateTaskRequest request) {

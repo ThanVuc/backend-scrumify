@@ -47,7 +47,7 @@ public class ListEpicQueryHandler {
         projectRepository.findDetailByIdAndUserId(query.projectId(), claim.id())
                 .orElseThrow(ProjectNotFoundException::new);
 
-        List<Epic> epics = epicRepository.findActiveByProjectId(query.projectId());
+        List<Epic> epics = epicRepository.findActiveByProjectId(query.projectId(), query.search());
         if (epics.isEmpty()) {
             return new EpicListResult(
                     List.of(),

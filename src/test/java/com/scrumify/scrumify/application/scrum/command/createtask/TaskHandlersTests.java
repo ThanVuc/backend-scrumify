@@ -153,18 +153,18 @@ class TaskHandlersTests {
         when(sprintRepository.findByIdAndProjectId(sprint.getId(), project.getId()))
                 .thenReturn(Optional.of(sprint));
         when(taskRepository.findActiveForUser(
-                creator.getId(), project.getId(), null, null, null, null, null, sprint.getId()))
+                creator.getId(), project.getId(), null, null, null, null, null, sprint.getId(), "board"))
                 .thenReturn(List.of(task));
 
         List<TaskItemResult> listed = listHandler.handle(
-                new ListTaskQuery(project.getId(), null, null, null, null, null, sprint.getId()));
+                new ListTaskQuery(project.getId(), null, null, null, null, null, sprint.getId(), "board"));
         assertThat(listed).hasSize(1);
 
         var otherProjectId = java.util.UUID.randomUUID();
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, creator.getId()))
                 .thenReturn(Optional.empty());
         assertThatThrownBy(() -> listHandler.handle(
-                new ListTaskQuery(otherProjectId, null, null, null, null, null, null)))
+                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null)))
                 .isInstanceOf(ProjectNotFoundException.class);
 
         var detailHandler = new DetailTaskQueryHandler(

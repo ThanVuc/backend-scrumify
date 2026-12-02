@@ -72,9 +72,10 @@ public class TaskController {
             @Pattern(regexp = "^(LOW|MEDIUM|HIGH|HIGHEST)$", message = "Priority must be LOW, MEDIUM, HIGH, or HIGHEST")
             String priority,
             @RequestParam(required = false) UUID assigneeId,
-            @RequestParam(required = false) UUID sprintId) {
+            @RequestParam(required = false) UUID sprintId,
+            @RequestParam(required = false) String search) {
         var results = listTaskQueryHandler.handle(
-                TaskMapper.toListTaskQuery(projectId, pbiId, isDebt, status, priority, assigneeId, sprintId));
+                TaskMapper.toListTaskQuery(projectId, pbiId, isDebt, status, priority, assigneeId, sprintId, search));
         return TaskMapper.toTaskListResponse(results);
     }
 

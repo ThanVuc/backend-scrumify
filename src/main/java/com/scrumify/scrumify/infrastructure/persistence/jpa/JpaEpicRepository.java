@@ -32,8 +32,15 @@ public interface JpaEpicRepository extends JpaRepository<Epic, UUID> {
     @Query("""
             select e from Epic e
             join fetch e.createdBy
-            where e.project.id = :projectId and e.archivedAt is null
+            where e.project.id = :projectId
+              and e.archivedAt is null
+              and (:hasSearch = false
+                   or lower(e.name) like :searchPattern
+                   or lower(e.code) like :searchPattern)
             order by e.createdAt desc
             """)
-    List<Epic> findActiveByProjectIdWithCreator(@Param("projectId") UUID projectId);
+    List<Epic> findActiveByProjectIdWithCreator(
+            @Param("projectId") UUID projectId,
+            @Param("hasSearch") boolean hasSearch,
+            @Param("searchPattern") String searchPattern);
 }

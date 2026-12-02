@@ -80,11 +80,11 @@ class ListEpicQueryHandlerTests {
         p3.setEpic(epic1);
         p3.setStatus(PbiStatus.TODO);
 
-        when(epicRepository.findActiveByProjectId(project.getId())).thenReturn(List.of(epic1, epic2));
+        when(epicRepository.findActiveByProjectId(project.getId(), null)).thenReturn(List.of(epic1, epic2));
         when(pbiRepository.findActiveByEpicIdIn(List.of(epic1.getId(), epic2.getId())))
                 .thenReturn(List.of(p1, p2, p3));
 
-        EpicListResult result = handler.handle(new ListEpicQuery(project.getId()));
+        EpicListResult result = handler.handle(new ListEpicQuery(project.getId(), null));
 
         assertThat(result.items()).hasSize(2);
         assertThat(result.items().get(0).statistic()).isEqualTo(
@@ -97,9 +97,9 @@ class ListEpicQueryHandlerTests {
 
     @Test
     void handle_whenNoEpics_returnsZeros() {
-        when(epicRepository.findActiveByProjectId(project.getId())).thenReturn(List.of());
+        when(epicRepository.findActiveByProjectId(project.getId(), "missing")).thenReturn(List.of());
 
-        EpicListResult result = handler.handle(new ListEpicQuery(project.getId()));
+        EpicListResult result = handler.handle(new ListEpicQuery(project.getId(), "missing"));
 
         assertThat(result.items()).isEmpty();
         assertThat(result.statistic()).isEqualTo(new EpicListResult.EpicStatisticResult(0, 0, 0));
@@ -110,7 +110,7 @@ class ListEpicQueryHandlerTests {
         UUID otherProjectId = UUID.randomUUID();
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, user.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> handler.handle(new ListEpicQuery(otherProjectId)))
+        assertThatThrownBy(() -> handler.handle(new ListEpicQuery(otherProjectId, null)))
                 .isInstanceOf(ProjectNotFoundException.class);
     }
 }

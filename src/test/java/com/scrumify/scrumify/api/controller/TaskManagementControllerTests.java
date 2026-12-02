@@ -144,9 +144,13 @@ class TaskManagementControllerTests {
                 .andExpect(jsonPath("$.code").value("SCRUM-15"))
                 .andExpect(jsonPath("$.position").doesNotExist());
 
-        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId))
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("search", "board"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(taskId.toString()));
+
+        verify(listTaskQueryHandler).handle(argThat(q ->
+                q.projectId().equals(projectId) && "board".equals(q.search())));
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isOk())

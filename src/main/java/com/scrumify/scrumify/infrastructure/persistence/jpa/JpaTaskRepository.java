@@ -66,6 +66,9 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
               and (:priority is null or t.priority = :priority)
               and (:assigneeId is null or t.assignee.id = :assigneeId)
               and (:sprintId is null or p.sprint.id = :sprintId)
+              and (:hasSearch = false
+                   or lower(t.title) like :searchPattern
+                   or lower(t.code) like :searchPattern)
             order by t.createdAt asc
             """)
     List<Task> findActiveForUser(
@@ -76,5 +79,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("status") TaskStatus status,
             @Param("priority") TaskPriority priority,
             @Param("assigneeId") UUID assigneeId,
-            @Param("sprintId") UUID sprintId);
+            @Param("sprintId") UUID sprintId,
+            @Param("hasSearch") boolean hasSearch,
+            @Param("searchPattern") String searchPattern);
 }

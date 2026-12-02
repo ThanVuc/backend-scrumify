@@ -11,5 +11,5 @@ public interface EpicRepository {
     Optional<Epic> findById(UUID epicId);
     Optional<Epic> findActiveById(UUID epicId);
     Optional<Epic> findActiveByIdAndProjectId(UUID epicId, UUID projectId);
-    List<Epic> findActiveByProjectId(UUID projectId);
+    List<Epic> findActiveByProjectId(UUID projectId, String search);
 }

@@ -68,7 +68,8 @@ public class ListTaskQueryHandler {
                         query.status(),
                         query.priority(),
                         query.assigneeId(),
-                        query.sprintId())
+                        query.sprintId(),
+                        query.search())
                 .stream()
                 .map(TaskItemResult::from)
                 .toList();

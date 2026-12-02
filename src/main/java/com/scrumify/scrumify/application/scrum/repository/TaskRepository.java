@@ -21,5 +21,6 @@ public interface TaskRepository {
             TaskStatus status,
             TaskPriority priority,
             UUID assigneeId,
-            UUID sprintId);
+            UUID sprintId,
+            String search);
 }

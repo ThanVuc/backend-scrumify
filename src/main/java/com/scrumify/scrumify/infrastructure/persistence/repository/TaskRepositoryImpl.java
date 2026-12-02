@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -49,8 +50,20 @@ public class TaskRepositoryImpl implements TaskRepository {
             TaskStatus status,
             TaskPriority priority,
             UUID assigneeId,
-            UUID sprintId) {
+            UUID sprintId,
+            String search) {
+        boolean hasSearch = search != null && !search.isBlank();
+        String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
         return jpaTaskRepository.findActiveForUser(
-                userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId);
+                userId,
+                projectId,
+                pbiId,
+                isDebt,
+                status,
+                priority,
+                assigneeId,
+                sprintId,
+                hasSearch,
+                searchPattern);
     }
 }

@@ -80,8 +80,7 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
               and (:epicId is null or p.epic.id = :epicId)
               and (:hasSearch = false
                    or lower(p.title) like :searchPattern
-                   or lower(p.code) like :searchPattern
-                   or lower(coalesce(p.description, '')) like :searchPattern)
+                   or lower(p.code) like :searchPattern)
             order by
               case when p.moveToTopAt is null then 1 else 0 end asc,
               p.moveToTopAt desc,
