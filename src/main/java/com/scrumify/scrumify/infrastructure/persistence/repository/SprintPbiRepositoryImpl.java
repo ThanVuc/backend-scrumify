@@ -39,6 +39,11 @@ public class SprintPbiRepositoryImpl implements SprintPbiRepository {
     }
 
     @Override
+    public List<SprintPbi> findBySprintIdInWithActivePbis(Collection<UUID> sprintIds) {
+        return jpaSprintPbiRepository.findBySprintIdInWithActivePbis(sprintIds);
+    }
+
+    @Override
     public void deleteAll(List<SprintPbi> sprintPbis) {
         jpaSprintPbiRepository.deleteAll(sprintPbis);
     }

@@ -29,4 +29,13 @@ public interface JpaSprintPbiRepository extends JpaRepository<SprintPbi, UUID> {
             order by sp.addedAt desc
             """)
     List<SprintPbi> findCurrentByPbiId(@Param("pbiId") UUID pbiId);
+
+    @Query("""
+            select sp from SprintPbi sp
+            join fetch sp.pbi p
+            left join fetch p.sprint
+            where sp.sprint.id in :sprintIds
+              and p.archivedAt is null
+            """)
+    List<SprintPbi> findBySprintIdInWithActivePbis(@Param("sprintIds") Collection<UUID> sprintIds);
 }

@@ -11,5 +11,6 @@ public interface SprintPbiRepository {
     boolean existsBySprintIdAndPbiId(UUID sprintId, UUID pbiId);
     List<SprintPbi> findCurrentByPbiIdIn(Collection<UUID> pbiIds);
     List<SprintPbi> findCurrentByPbiId(UUID pbiId);
+    List<SprintPbi> findBySprintIdInWithActivePbis(Collection<UUID> sprintIds);
     void deleteAll(List<SprintPbi> sprintPbis);
 }

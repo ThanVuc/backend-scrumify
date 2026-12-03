@@ -1,5 +1,7 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,6 +21,11 @@ public class SprintRepositoryImpl implements SprintRepository {
     }
 
     @Override
+    public Sprint save(Sprint sprint) {
+        return jpaSprintRepository.save(sprint);
+    }
+
+    @Override
     public Optional<Sprint> findActiveByProjectId(UUID projectId) {
         return jpaSprintRepository.findFirstByProjectIdAndStatus(projectId, SprintStatus.ACTIVE);
     }
@@ -29,7 +36,19 @@ public class SprintRepositoryImpl implements SprintRepository {
     }
 
     @Override
+    public Optional<Sprint> findByIdAndProjectIdWithCreator(UUID sprintId, UUID projectId) {
+        return jpaSprintRepository.findByIdAndProjectIdWithCreator(sprintId, projectId);
+    }
+
+    @Override
     public Optional<Sprint> findById(UUID sprintId) {
         return jpaSprintRepository.findByIdWithProject(sprintId);
+    }
+
+    @Override
+    public List<Sprint> findByProjectIdWithFilters(UUID projectId, UUID pbiId, UUID epicId, String search) {
+        boolean hasSearch = search != null && !search.isBlank();
+        String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
+        return jpaSprintRepository.findByProjectIdWithFilters(projectId, pbiId, epicId, hasSearch, searchPattern);
     }
 }

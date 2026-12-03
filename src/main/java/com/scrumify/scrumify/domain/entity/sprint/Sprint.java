@@ -79,4 +79,8 @@ public class Sprint {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public void touchUpdatedAt() {
+        this.updatedAt = Instant.now();
+    }
 }

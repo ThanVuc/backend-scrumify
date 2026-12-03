@@ -22,4 +22,6 @@ public interface PbiRepository {
     List<Pbi> findActiveByEpicId(UUID epicId);
     List<Pbi> findActiveByEpicIdIn(Collection<UUID> epicIds);
     List<Pbi> findActiveByIdInAndProjectId(Collection<UUID> pbiIds, UUID projectId);
+    List<Pbi> findActiveBySprintId(UUID sprintId);
+    List<Pbi> findActiveBySprintIdIn(Collection<UUID> sprintIds);
 }
