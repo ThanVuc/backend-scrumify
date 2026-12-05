@@ -60,6 +60,10 @@ public class ListTaskQueryHandler {
                     .orElseThrow(SprintNotFoundException::new);
         }
 
+        TaskSort effectiveSort = query.sort() != null
+                ? query.sort()
+                : TaskSort.fromParam(null, query.sprintId());
+
         return taskRepository.findActiveForUser(
                         claim.id(),
                         query.projectId(),
@@ -69,7 +73,8 @@ public class ListTaskQueryHandler {
                         query.priority(),
                         query.assigneeId(),
                         query.sprintId(),
-                        query.search())
+                        query.search(),
+                        effectiveSort)
                 .stream()
                 .map(TaskItemResult::from)
                 .toList();

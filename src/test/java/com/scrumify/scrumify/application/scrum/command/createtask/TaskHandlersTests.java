@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import com.scrumify.scrumify.application.scrum.query.detailtask.DetailTaskQuery;
 import com.scrumify.scrumify.application.scrum.query.detailtask.DetailTaskQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQuery;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandler;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.repository.ChecklistRepository;
 import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
 import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
@@ -45,7 +47,9 @@ import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserRole;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
+import com.scrumify.scrumify.domain.exception.FieldValidationException;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
+import com.scrumify.scrumify.domain.exception.InvalidTaskReorderException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 
@@ -102,6 +106,7 @@ class TaskHandlersTests {
                 .thenReturn(Optional.of(project));
         when(memberRepository.existsByProjectIdAndUserId(project.getId(), creator.getId())).thenReturn(true);
         when(taskRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(taskRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -109,6 +114,8 @@ class TaskHandlersTests {
         var handler = new CreateTaskCommandHandler(
                 currentUserService, userRepository, projectRepository, pbiRepository, memberRepository, taskRepository);
         when(pbiRepository.findActiveById(pbi.getId())).thenReturn(Optional.of(pbi));
+        when(taskRepository.findMaxPositionInColumn(project.getId(), sprint.getId(), TaskStatus.TODO))
+                .thenReturn(Optional.of(2000));
 
         TaskItemResult result = handler.handle(new CreateTaskCommand(
                 project.getId(), "Implement API", "Details", pbi.getId(), null, creator.getId(),
@@ -121,6 +128,14 @@ class TaskHandlersTests {
         assertThat(result.isDebt()).isFalse();
         assertThat(result.sprint().id()).isEqualTo(sprint.getId());
         assertThat(result.createdBy().id()).isEqualTo(creator.getId());
+        verify(taskRepository).save(org.mockito.ArgumentMatchers.argThat(t -> t.getPosition() == 3000));
+
+        when(taskRepository.findMaxPositionInColumn(project.getId(), sprint.getId(), TaskStatus.TODO))
+                .thenReturn(Optional.empty());
+        handler.handle(new CreateTaskCommand(
+                project.getId(), "First Task", null, pbi.getId(), null, null,
+                null, null, TaskPriority.LOW, null));
+        verify(taskRepository).save(org.mockito.ArgumentMatchers.argThat(t -> t.getPosition() == 1000));
     }
 
     @Test
@@ -153,18 +168,27 @@ class TaskHandlersTests {
         when(sprintRepository.findByIdAndProjectId(sprint.getId(), project.getId()))
                 .thenReturn(Optional.of(sprint));
         when(taskRepository.findActiveForUser(
-                creator.getId(), project.getId(), null, null, null, null, null, sprint.getId(), "board"))
+                creator.getId(), project.getId(), null, null, null, null, null, sprint.getId(), "board",
+                TaskSort.POSITION_ASC))
                 .thenReturn(List.of(task));
 
         List<TaskItemResult> listed = listHandler.handle(
-                new ListTaskQuery(project.getId(), null, null, null, null, null, sprint.getId(), "board"));
+                new ListTaskQuery(project.getId(), null, null, null, null, null, sprint.getId(), "board", null));
         assertThat(listed).hasSize(1);
+
+        when(taskRepository.findActiveForUser(
+                creator.getId(), project.getId(), null, null, null, null, null, null, null,
+                TaskSort.UPDATED_AT_DESC))
+                .thenReturn(List.of(task));
+        assertThat(listHandler.handle(
+                new ListTaskQuery(project.getId(), null, null, null, null, null, null, null, null)))
+                .hasSize(1);
 
         var otherProjectId = java.util.UUID.randomUUID();
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, creator.getId()))
                 .thenReturn(Optional.empty());
         assertThatThrownBy(() -> listHandler.handle(
-                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null)))
+                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null, null)))
                 .isInstanceOf(ProjectNotFoundException.class);
 
         var detailHandler = new DetailTaskQueryHandler(
@@ -198,13 +222,109 @@ class TaskHandlersTests {
 
         TaskItemResult archived = handler.handle(new UpdateTaskCommand(
                 project.getId(), task.getId(), false, null, false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null, true));
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null, true));
         assertThat(archived.archivedAt()).isEqualTo(Instant.parse("2026-12-01T00:00:00Z"));
         verify(taskRepository, never()).save(any());
 
         assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
                 project.getId(), task.getId(), true, "Renamed", false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null, null)))
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null, null)))
                 .isInstanceOf(TaskNotFoundException.class);
+    }
+
+    @Test
+    void updateTask_sparseOrderingDragAndDropAndRebalance() {
+        var handler = new UpdateTaskCommandHandler(
+                currentUserService, projectRepository, taskRepository, memberRepository, pbiRepository, userRepository);
+        when(projectRepository.findDetailByIdAndUserId(project.getId(), creator.getId()))
+                .thenReturn(Optional.of(project));
+
+        Task moved = buildTask("Moved", TaskStatus.TODO, 1000);
+        Task anchor = buildTask("Anchor", TaskStatus.INPROGRESS, 1000);
+        Task next = buildTask("Next", TaskStatus.INPROGRESS, 2000);
+        when(taskRepository.findById(moved.getId())).thenReturn(Optional.of(moved));
+        when(taskRepository.findActiveById(anchor.getId())).thenReturn(Optional.of(anchor));
+
+        // 1. Status change with omitted moveBelowTaskId -> append to bottom of target column
+        when(taskRepository.findMaxPositionInColumnExcludingTask(
+                project.getId(), sprint.getId(), TaskStatus.INPROGRESS, moved.getId()))
+                .thenReturn(Optional.of(2000));
+        handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, true, TaskStatus.INPROGRESS,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, null));
+        assertThat(moved.getPosition()).isEqualTo(3000);
+
+        // 2. Explicit moveBelowTaskId = null -> move to top (allows negative)
+        anchor.setPosition(500);
+        when(taskRepository.findActiveInColumnExcludingTaskOrdered(
+                project.getId(), sprint.getId(), TaskStatus.INPROGRESS, moved.getId()))
+                .thenReturn(List.of(anchor, next));
+        handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, null, null));
+        assertThat(moved.getPosition()).isEqualTo(-500);
+
+        // 3. Move below anchor with gap >= 2 -> midpoint
+        anchor.setPosition(1000);
+        next.setPosition(2000);
+        handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, anchor.getId(), null));
+        assertThat(moved.getPosition()).isEqualTo(1500);
+
+        // 4. Move below anchor at bottom -> prev + 1000
+        when(taskRepository.findActiveInColumnExcludingTaskOrdered(
+                project.getId(), sprint.getId(), TaskStatus.INPROGRESS, moved.getId()))
+                .thenReturn(List.of(anchor));
+        handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, anchor.getId(), null));
+        assertThat(moved.getPosition()).isEqualTo(2000);
+
+        // 5. Gap < 2 -> rebalance column to 1000, 2000, 3000
+        anchor.setPosition(1000);
+        next.setPosition(1001);
+        when(taskRepository.findActiveInColumnExcludingTaskOrdered(
+                project.getId(), sprint.getId(), TaskStatus.INPROGRESS, moved.getId()))
+                .thenReturn(List.of(anchor, next));
+        handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, anchor.getId(), null));
+        assertThat(anchor.getPosition()).isEqualTo(1000);
+        assertThat(moved.getPosition()).isEqualTo(2000);
+        assertThat(next.getPosition()).isEqualTo(3000);
+        verify(taskRepository).saveAll(List.of(anchor, moved, next));
+
+        // 6. Self-reference throws FieldValidationException
+        assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, moved.getId(), null)))
+                .isInstanceOf(FieldValidationException.class);
+
+        // 7. Anchor in different status throws InvalidTaskReorderException
+        anchor.setStatus(TaskStatus.DONE);
+        assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
+                project.getId(), moved.getId(), false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, true, anchor.getId(), null)))
+                .isInstanceOf(InvalidTaskReorderException.class);
+    }
+
+    private Task buildTask(String title, TaskStatus status, int position) {
+        Task t = new Task();
+        t.setPbi(pbi);
+        t.setCreatedBy(creator);
+        t.setCode("SCRUM-" + UUID.randomUUID().toString().substring(0, 4));
+        t.setTitle(title);
+        t.setStatus(status);
+        t.setPriority(TaskPriority.MEDIUM);
+        t.setPosition(position);
+        return t;
     }
 }

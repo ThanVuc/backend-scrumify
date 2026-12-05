@@ -1,6 +1,10 @@
 package com.scrumify.scrumify.application.scrum.command.updatetask;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,8 +16,12 @@ import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.domain.entity.task.Task;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
+import com.scrumify.scrumify.domain.exception.FieldValidationException;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
+import com.scrumify.scrumify.domain.exception.InvalidTaskReorderException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
@@ -21,6 +29,8 @@ import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
 @Service
 public class UpdateTaskCommandHandler {
+    private static final int POSITION_STEP = 1000;
+
     private final CurrentUserService currentUserService;
     private final ProjectRepository projectRepository;
     private final TaskRepository taskRepository;
@@ -73,6 +83,9 @@ public class UpdateTaskCommandHandler {
             throw new TaskNotFoundException();
         }
 
+        TaskStatus previousStatus = task.getStatus();
+        UUID previousSprintId = task.getPbi().getSprint() == null ? null : task.getPbi().getSprint().getId();
+
         if (command.pbiIdPresent() && command.pbiId() != null) {
             var targetPbi = pbiRepository.findActiveById(command.pbiId())
                     .orElseThrow(PbiNotFoundException::new);
@@ -119,6 +132,76 @@ public class UpdateTaskCommandHandler {
         }
         if (command.estimatedTimeHourPresent()) {
             task.setEstimatedTimeHour(command.estimatedTimeHour());
+        }
+
+        TaskStatus targetStatus = task.getStatus();
+        UUID targetSprintId = task.getPbi().getSprint() == null ? null : task.getPbi().getSprint().getId();
+
+        if (!command.moveBelowTaskIdPresent()) {
+            if (targetStatus != previousStatus || !Objects.equals(targetSprintId, previousSprintId)) {
+                int appendedPosition = taskRepository.findMaxPositionInColumnExcludingTask(
+                                command.projectId(), targetSprintId, targetStatus, task.getId())
+                        .map(max -> max + POSITION_STEP)
+                        .orElse(POSITION_STEP);
+                task.setPosition(appendedPosition);
+            }
+        } else if (command.moveBelowTaskId() == null) {
+            List<Task> columnTasks = taskRepository.findActiveInColumnExcludingTaskOrdered(
+                    command.projectId(), targetSprintId, targetStatus, task.getId());
+            int topPosition = columnTasks.isEmpty()
+                    ? POSITION_STEP
+                    : columnTasks.get(0).getPosition() - POSITION_STEP;
+            task.setPosition(topPosition);
+        } else {
+            if (command.moveBelowTaskId().equals(task.getId())) {
+                throw new FieldValidationException("moveBelowTaskId", "moveBelowTaskId must not equal taskId");
+            }
+            var prevTask = taskRepository.findActiveById(command.moveBelowTaskId())
+                    .orElseThrow(TaskNotFoundException::new);
+            if (!prevTask.getPbi().getBacklog().getProject().getId().equals(command.projectId())) {
+                throw new TaskNotFoundException();
+            }
+            UUID prevSprintId = prevTask.getPbi().getSprint() == null ? null : prevTask.getPbi().getSprint().getId();
+            if (!Objects.equals(prevSprintId, targetSprintId) || prevTask.getStatus() != targetStatus) {
+                throw new InvalidTaskReorderException(
+                        "Anchor task must belong to the same sprint and target status column");
+            }
+
+            List<Task> columnTasks = taskRepository.findActiveInColumnExcludingTaskOrdered(
+                    command.projectId(), targetSprintId, targetStatus, task.getId());
+            int prevIndex = -1;
+            for (int i = 0; i < columnTasks.size(); i++) {
+                if (columnTasks.get(i).getId().equals(prevTask.getId())) {
+                    prevIndex = i;
+                    break;
+                }
+            }
+            if (prevIndex < 0) {
+                throw new InvalidTaskReorderException("Anchor task not found in target column");
+            }
+
+            Task nextTask = prevIndex + 1 < columnTasks.size() ? columnTasks.get(prevIndex + 1) : null;
+            if (nextTask == null) {
+                task.setPosition(prevTask.getPosition() + POSITION_STEP);
+            } else if (nextTask.getPosition() - prevTask.getPosition() >= 2) {
+                int gap = nextTask.getPosition() - prevTask.getPosition();
+                task.setPosition(prevTask.getPosition() + gap / 2);
+            } else {
+                List<Task> rebalanced = new ArrayList<>(columnTasks.size() + 1);
+                for (int i = 0; i <= prevIndex; i++) {
+                    rebalanced.add(columnTasks.get(i));
+                }
+                rebalanced.add(task);
+                for (int i = prevIndex + 1; i < columnTasks.size(); i++) {
+                    rebalanced.add(columnTasks.get(i));
+                }
+                for (int i = 0; i < rebalanced.size(); i++) {
+                    rebalanced.get(i).setPosition((i + 1) * POSITION_STEP);
+                }
+                task.touchUpdatedAt();
+                taskRepository.saveAll(rebalanced);
+                return TaskItemResult.from(task);
+            }
         }
 
         task.touchUpdatedAt();

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
@@ -27,6 +28,11 @@ public class TaskRepositoryImpl implements TaskRepository {
     }
 
     @Override
+    public List<Task> saveAll(List<Task> tasks) {
+        return jpaTaskRepository.saveAll(tasks);
+    }
+
+    @Override
     public Optional<Task> findById(UUID taskId) {
         return jpaTaskRepository.findByIdWithDetails(taskId);
     }
@@ -42,6 +48,33 @@ public class TaskRepositoryImpl implements TaskRepository {
     }
 
     @Override
+    public Optional<Integer> findMaxPositionInColumn(UUID projectId, UUID sprintId, TaskStatus status) {
+        return sprintId != null
+                ? jpaTaskRepository.findMaxPositionInColumnWithSprint(projectId, sprintId, status)
+                : jpaTaskRepository.findMaxPositionInColumnWithoutSprint(projectId, status);
+    }
+
+    @Override
+    public Optional<Integer> findMaxPositionInColumnExcludingTask(
+            UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId) {
+        return sprintId != null
+                ? jpaTaskRepository.findMaxPositionInColumnExcludingTaskWithSprint(
+                        projectId, sprintId, status, excludeTaskId)
+                : jpaTaskRepository.findMaxPositionInColumnExcludingTaskWithoutSprint(
+                        projectId, status, excludeTaskId);
+    }
+
+    @Override
+    public List<Task> findActiveInColumnExcludingTaskOrdered(
+            UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId) {
+        return sprintId != null
+                ? jpaTaskRepository.findActiveInColumnExcludingTaskOrderedWithSprint(
+                        projectId, sprintId, status, excludeTaskId)
+                : jpaTaskRepository.findActiveInColumnExcludingTaskOrderedWithoutSprint(
+                        projectId, status, excludeTaskId);
+    }
+
+    @Override
     public List<Task> findActiveForUser(
             UUID userId,
             UUID projectId,
@@ -51,9 +84,11 @@ public class TaskRepositoryImpl implements TaskRepository {
             TaskPriority priority,
             UUID assigneeId,
             UUID sprintId,
-            String search) {
+            String search,
+            TaskSort sort) {
         boolean hasSearch = search != null && !search.isBlank();
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
+        String sortKey = (sort == null ? TaskSort.UPDATED_AT_DESC : sort).name();
         return jpaTaskRepository.findActiveForUser(
                 userId,
                 projectId,
@@ -64,6 +99,7 @@ public class TaskRepositoryImpl implements TaskRepository {
                 assigneeId,
                 sprintId,
                 hasSearch,
-                searchPattern);
+                searchPattern,
+                sortKey);
     }
 }

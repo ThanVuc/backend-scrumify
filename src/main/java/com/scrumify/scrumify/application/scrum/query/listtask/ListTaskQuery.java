@@ -13,5 +13,6 @@ public record ListTaskQuery(
         TaskPriority priority,
         UUID assigneeId,
         UUID sprintId,
-        String search) {
+        String search,
+        TaskSort sort) {
 }

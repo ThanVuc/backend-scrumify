@@ -4,6 +4,7 @@ import com.scrumify.scrumify.api.dto.response.common.ApiErrorResponse;
 import com.scrumify.scrumify.api.dto.response.common.ValidationErrorResponse;
 import com.scrumify.scrumify.domain.exception.BusinessValidationException;
 import com.scrumify.scrumify.domain.exception.ConflictException;
+import com.scrumify.scrumify.domain.exception.FieldValidationException;
 import com.scrumify.scrumify.domain.exception.ForbiddenException;
 import com.scrumify.scrumify.domain.exception.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +46,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ApiErrorResponse> handleForbidden(ForbiddenException ex, HttpServletRequest request) {
         return buildResponse(ex.getCode(), ex.getDetail(), request, HttpStatus.FORBIDDEN, ex);
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ValidationErrorResponse> handleFieldValidation(
+            FieldValidationException ex, HttpServletRequest request) {
+        List<ValidationErrorResponse.FieldError> errors = List.of(
+                new ValidationErrorResponse.FieldError(ex.getField(), ex.getMessage()));
+        return buildValidationResponse(errors, request, ex);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

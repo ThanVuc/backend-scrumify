@@ -13,6 +13,7 @@ import com.scrumify.scrumify.application.scrum.command.updatetask.UpdateTaskComm
 import com.scrumify.scrumify.application.scrum.query.detailpbi.TaskItemResult;
 import com.scrumify.scrumify.application.scrum.query.detailtask.TaskDetailResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQuery;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
@@ -43,7 +44,8 @@ public final class TaskMapper {
             String priority,
             UUID assigneeId,
             UUID sprintId,
-            String search) {
+            String search,
+            String sort) {
         return new ListTaskQuery(
                 projectId,
                 pbiId,
@@ -52,7 +54,8 @@ public final class TaskMapper {
                 priority == null ? null : TaskPriority.valueOf(priority),
                 assigneeId,
                 sprintId,
-                search);
+                search,
+                TaskSort.fromParam(sort, sprintId));
     }
 
     public static UpdateTaskCommand toUpdateTaskCommand(UUID projectId, UUID taskId, UpdateTaskRequest request) {
@@ -83,6 +86,8 @@ public final class TaskMapper {
                         : null,
                 request.isEstimatedTimeHourPresent(),
                 request.getEstimatedTimeHour(),
+                request.isMoveBelowTaskIdPresent(),
+                request.getMoveBelowTaskId(),
                 request.getArchived());
     }
 

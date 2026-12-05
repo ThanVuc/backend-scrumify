@@ -48,8 +48,10 @@ import com.scrumify.scrumify.application.scrum.query.listcomment.ListCommentQuer
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.application.scrum.query.listpbicomment.ListPbiCommentQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandler;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.query.listworklog.ListWorklogQueryHandler;
 import com.scrumify.scrumify.domain.exception.CommentForbiddenException;
+import com.scrumify.scrumify.domain.exception.FieldValidationException;
 
 class TaskManagementControllerTests {
 
@@ -145,12 +147,20 @@ class TaskManagementControllerTests {
                 .andExpect(jsonPath("$.position").doesNotExist());
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
-                        .param("search", "board"))
+                        .param("search", "board")
+                        .param("sort", "position"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(taskId.toString()));
 
         verify(listTaskQueryHandler).handle(argThat(q ->
-                q.projectId().equals(projectId) && "board".equals(q.search())));
+                q.projectId().equals(projectId)
+                        && "board".equals(q.search())
+                        && q.sort() == TaskSort.POSITION_ASC));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("sort", "invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId))
                 .andExpect(status().isOk())
@@ -169,7 +179,29 @@ class TaskManagementControllerTests {
         verify(updateTaskCommandHandler).handle(argThat(cmd ->
                 cmd.projectId().equals(projectId)
                         && cmd.assigneeIdPresent() && cmd.assigneeId() == null
-                        && cmd.statusPresent() && !cmd.titlePresent()));
+                        && cmd.statusPresent() && !cmd.titlePresent()
+                        && !cmd.moveBelowTaskIdPresent()));
+
+        mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"moveBelowTaskId":null}
+                                """))
+                .andExpect(status().isOk());
+
+        verify(updateTaskCommandHandler).handle(argThat(cmd ->
+                cmd.moveBelowTaskIdPresent() && cmd.moveBelowTaskId() == null));
+
+        when(updateTaskCommandHandler.handle(any()))
+                .thenThrow(new FieldValidationException("moveBelowTaskId", "moveBelowTaskId must not equal taskId"));
+        mockMvc.perform(patch("/api/v1/projects/{projectId}/tasks/{taskId}", projectId, taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"moveBelowTaskId":"%s"}
+                                """.formatted(taskId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("moveBelowTaskId"));
     }
 
     @Test

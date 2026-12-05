@@ -30,5 +30,7 @@ public record UpdateTaskCommand(
         TaskPriority priority,
         boolean estimatedTimeHourPresent,
         BigDecimal estimatedTimeHour,
+        boolean moveBelowTaskIdPresent,
+        UUID moveBelowTaskId,
         Boolean archived) {
 }

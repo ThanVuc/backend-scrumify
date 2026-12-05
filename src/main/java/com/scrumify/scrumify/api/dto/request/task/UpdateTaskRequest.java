@@ -48,6 +48,9 @@ public class UpdateTaskRequest {
     private BigDecimal estimatedTimeHour;
     private boolean estimatedTimeHourPresent;
 
+    private UUID moveBelowTaskId;
+    private boolean moveBelowTaskIdPresent;
+
     private Boolean archived;
 
     @JsonSetter("title")
@@ -108,6 +111,12 @@ public class UpdateTaskRequest {
     public void setEstimatedTimeHour(BigDecimal estimatedTimeHour) {
         this.estimatedTimeHour = estimatedTimeHour;
         this.estimatedTimeHourPresent = true;
+    }
+
+    @JsonSetter("moveBelowTaskId")
+    public void setMoveBelowTaskId(UUID moveBelowTaskId) {
+        this.moveBelowTaskId = moveBelowTaskId;
+        this.moveBelowTaskIdPresent = true;
     }
 
     public void setArchived(Boolean archived) {

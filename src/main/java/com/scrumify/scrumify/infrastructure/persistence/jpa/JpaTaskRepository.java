@@ -69,7 +69,12 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
               and (:hasSearch = false
                    or lower(t.title) like :searchPattern
                    or lower(t.code) like :searchPattern)
-            order by t.createdAt asc
+            order by
+              case when :sort = 'POSITION_ASC' then t.position end asc,
+              case when :sort = 'POSITION_DESC' then t.position end desc,
+              case when :sort = 'UPDATED_AT_ASC' then coalesce(t.updatedAt, t.createdAt) end asc,
+              case when :sort = 'UPDATED_AT_DESC' then coalesce(t.updatedAt, t.createdAt) end desc,
+              t.createdAt asc
             """)
     List<Task> findActiveForUser(
             @Param("userId") UUID userId,
@@ -81,5 +86,109 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("assigneeId") UUID assigneeId,
             @Param("sprintId") UUID sprintId,
             @Param("hasSearch") boolean hasSearch,
-            @Param("searchPattern") String searchPattern);
+            @Param("searchPattern") String searchPattern,
+            @Param("sort") String sort);
+
+    @Query("""
+            select max(t.position) from Task t
+            join t.pbi p
+            join p.backlog b
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint.id = :sprintId
+              and t.status = :status
+            """)
+    Optional<Integer> findMaxPositionInColumnWithSprint(
+            @Param("projectId") UUID projectId,
+            @Param("sprintId") UUID sprintId,
+            @Param("status") TaskStatus status);
+
+    @Query("""
+            select max(t.position) from Task t
+            join t.pbi p
+            join p.backlog b
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint is null
+              and t.status = :status
+            """)
+    Optional<Integer> findMaxPositionInColumnWithoutSprint(
+            @Param("projectId") UUID projectId,
+            @Param("status") TaskStatus status);
+
+    @Query("""
+            select max(t.position) from Task t
+            join t.pbi p
+            join p.backlog b
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint.id = :sprintId
+              and t.status = :status
+              and t.id <> :excludeTaskId
+            """)
+    Optional<Integer> findMaxPositionInColumnExcludingTaskWithSprint(
+            @Param("projectId") UUID projectId,
+            @Param("sprintId") UUID sprintId,
+            @Param("status") TaskStatus status,
+            @Param("excludeTaskId") UUID excludeTaskId);
+
+    @Query("""
+            select max(t.position) from Task t
+            join t.pbi p
+            join p.backlog b
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint is null
+              and t.status = :status
+              and t.id <> :excludeTaskId
+            """)
+    Optional<Integer> findMaxPositionInColumnExcludingTaskWithoutSprint(
+            @Param("projectId") UUID projectId,
+            @Param("status") TaskStatus status,
+            @Param("excludeTaskId") UUID excludeTaskId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
+            join p.backlog b
+            left join fetch t.assignee
+            join fetch t.createdBy
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint.id = :sprintId
+              and t.status = :status
+              and t.id <> :excludeTaskId
+            order by t.position asc, t.createdAt asc
+            """)
+    List<Task> findActiveInColumnExcludingTaskOrderedWithSprint(
+            @Param("projectId") UUID projectId,
+            @Param("sprintId") UUID sprintId,
+            @Param("status") TaskStatus status,
+            @Param("excludeTaskId") UUID excludeTaskId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            left join fetch p.sprint
+            join p.backlog b
+            left join fetch t.assignee
+            join fetch t.createdBy
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and b.project.id = :projectId
+              and p.sprint is null
+              and t.status = :status
+              and t.id <> :excludeTaskId
+            order by t.position asc, t.createdAt asc
+            """)
+    List<Task> findActiveInColumnExcludingTaskOrderedWithoutSprint(
+            @Param("projectId") UUID projectId,
+            @Param("status") TaskStatus status,
+            @Param("excludeTaskId") UUID excludeTaskId);
 }

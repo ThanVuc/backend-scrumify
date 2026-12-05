@@ -73,9 +73,14 @@ public class TaskController {
             String priority,
             @RequestParam(required = false) UUID assigneeId,
             @RequestParam(required = false) UUID sprintId,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false)
+            @Pattern(regexp = "^(position|-position|updatedAt|-updatedAt)$",
+                    message = "Sort must be position, -position, updatedAt, or -updatedAt")
+            String sort) {
         var results = listTaskQueryHandler.handle(
-                TaskMapper.toListTaskQuery(projectId, pbiId, isDebt, status, priority, assigneeId, sprintId, search));
+                TaskMapper.toListTaskQuery(
+                        projectId, pbiId, isDebt, status, priority, assigneeId, sprintId, search, sort));
         return TaskMapper.toTaskListResponse(results);
     }
 

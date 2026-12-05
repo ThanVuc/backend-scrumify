@@ -4,15 +4,22 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
 public interface TaskRepository {
     Task save(Task task);
+    List<Task> saveAll(List<Task> tasks);
     Optional<Task> findById(UUID taskId);
     Optional<Task> findActiveById(UUID taskId);
     List<Task> findActiveByPbiIdOrderByCreatedAtAsc(UUID pbiId);
+    Optional<Integer> findMaxPositionInColumn(UUID projectId, UUID sprintId, TaskStatus status);
+    Optional<Integer> findMaxPositionInColumnExcludingTask(
+            UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId);
+    List<Task> findActiveInColumnExcludingTaskOrdered(
+            UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId);
     List<Task> findActiveForUser(
             UUID userId,
             UUID projectId,
@@ -22,5 +29,6 @@ public interface TaskRepository {
             TaskPriority priority,
             UUID assigneeId,
             UUID sprintId,
-            String search);
+            String search,
+            TaskSort sort);
 }

@@ -1,5 +1,7 @@
 package com.scrumify.scrumify.application.scrum.command.createtask;
 
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,8 @@ import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
 @Service
 public class CreateTaskCommandHandler {
+    private static final int POSITION_STEP = 1000;
+
     private final CurrentUserService currentUserService;
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
@@ -78,6 +82,11 @@ public class CreateTaskCommandHandler {
         project.setNextIssueNumber(issueNumber + 1);
         projectRepository.save(project);
 
+        UUID sprintId = pbi.getSprint() == null ? null : pbi.getSprint().getId();
+        int nextPosition = taskRepository.findMaxPositionInColumn(projectId, sprintId, TaskStatus.TODO)
+                .map(max -> max + POSITION_STEP)
+                .orElse(POSITION_STEP);
+
         var task = new Task();
         task.setPbi(pbi);
         task.setCreatedBy(creator);
@@ -90,6 +99,7 @@ public class CreateTaskCommandHandler {
         task.setStartDate(command.startDate());
         task.setDueDate(command.dueDate());
         task.setPriority(command.priority());
+        task.setPosition(nextPosition);
         task.setEstimatedTimeHour(command.estimatedTimeHour());
 
         var savedTask = taskRepository.save(task);
