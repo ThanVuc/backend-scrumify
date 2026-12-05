@@ -10,5 +10,8 @@ public record ListPbiQuery(
         PbiStatus status,
         PbiType type,
         UUID epicId,
-        String search) {
+        String search,
+        int page,
+        int size,
+        boolean pageIgnore) {
 }

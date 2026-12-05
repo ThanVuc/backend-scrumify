@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.scrumify.scrumify.application.common.model.PageSlice;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
@@ -20,7 +21,7 @@ public interface TaskRepository {
             UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId);
     List<Task> findActiveInColumnExcludingTaskOrdered(
             UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId);
-    List<Task> findActiveForUser(
+    PageSlice<Task> findActiveForUser(
             UUID userId,
             UUID projectId,
             UUID pbiId,
@@ -30,5 +31,8 @@ public interface TaskRepository {
             UUID assigneeId,
             UUID sprintId,
             String search,
-            TaskSort sort);
+            TaskSort sort,
+            int page,
+            int size,
+            boolean pageIgnore);
 }

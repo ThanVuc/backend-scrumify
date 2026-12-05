@@ -27,6 +27,8 @@ import com.scrumify.scrumify.application.scrum.query.detailpbi.DetailPbiQueryHan
 import com.scrumify.scrumify.application.scrum.query.listpbi.ListPbiQueryHandler;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 
 @RestController
@@ -60,9 +62,17 @@ public class PbiController {
             @Pattern(regexp = "^(feature|bug|technical)$", message = "Type must be feature, bug, or technical")
             String type,
             @RequestParam(required = false) UUID epicId,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "1")
+            @Min(value = 1, message = "Page must be at least 1")
+            Integer page,
+            @RequestParam(defaultValue = "20")
+            @Min(value = 1, message = "Size must be at least 1")
+            @Max(value = 100, message = "Size must not exceed 100")
+            Integer size,
+            @RequestParam(defaultValue = "false") Boolean pageIgnore) {
         var result = listPbiQueryHandler.handle(
-                PbiMapper.toListPbiQuery(projectId, status, type, epicId, search));
+                PbiMapper.toListPbiQuery(projectId, status, type, epicId, search, page, size, pageIgnore));
         return PbiMapper.toBacklogResponse(result);
     }
 

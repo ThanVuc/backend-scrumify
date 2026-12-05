@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -87,7 +88,39 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("sprintId") UUID sprintId,
             @Param("hasSearch") boolean hasSearch,
             @Param("searchPattern") String searchPattern,
-            @Param("sort") String sort);
+            @Param("sort") String sort,
+            Pageable pageable);
+
+    @Query("""
+            select count(t) from Task t
+            join t.pbi p
+            join p.backlog b
+            join b.project pr
+            join Member m on m.project = pr and m.user.id = :userId
+            where t.archivedAt is null
+              and p.archivedAt is null
+              and pr.id = :projectId
+              and (:pbiId is null or p.id = :pbiId)
+              and (:isDebt is null or t.debt = :isDebt)
+              and (:status is null or t.status = :status)
+              and (:priority is null or t.priority = :priority)
+              and (:assigneeId is null or t.assignee.id = :assigneeId)
+              and (:sprintId is null or p.sprint.id = :sprintId)
+              and (:hasSearch = false
+                   or lower(t.title) like :searchPattern
+                   or lower(t.code) like :searchPattern)
+            """)
+    long countActiveForUser(
+            @Param("userId") UUID userId,
+            @Param("projectId") UUID projectId,
+            @Param("pbiId") UUID pbiId,
+            @Param("isDebt") Boolean isDebt,
+            @Param("status") TaskStatus status,
+            @Param("priority") TaskPriority priority,
+            @Param("assigneeId") UUID assigneeId,
+            @Param("sprintId") UUID sprintId,
+            @Param("hasSearch") boolean hasSearch,
+            @Param("searchPattern") String searchPattern);
 
     @Query("""
             select max(t.position) from Task t

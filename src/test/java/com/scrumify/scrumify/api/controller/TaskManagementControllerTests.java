@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import com.scrumify.scrumify.api.advice.GlobalExceptionHandler;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.command.createchecklist.ChecklistResult;
 import com.scrumify.scrumify.application.scrum.command.createchecklist.CreateChecklistCommandHandler;
 import com.scrumify.scrumify.application.scrum.command.createcomment.CommentResult;
@@ -48,6 +49,7 @@ import com.scrumify.scrumify.application.scrum.query.listcomment.ListCommentQuer
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.application.scrum.query.listpbicomment.ListPbiCommentQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandler;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskListResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.query.listworklog.ListWorklogQueryHandler;
 import com.scrumify.scrumify.domain.exception.CommentForbiddenException;
@@ -131,7 +133,8 @@ class TaskManagementControllerTests {
                 new BigDecimal("4.50"), new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
 
         when(createTaskCommandHandler.handle(any())).thenReturn(item);
-        when(listTaskQueryHandler.handle(any())).thenReturn(List.of(item));
+        when(listTaskQueryHandler.handle(any()))
+                .thenReturn(new TaskListResult(List.of(item), PaginationResult.of(1, 20, 1)));
         when(detailTaskQueryHandler.handle(any()))
                 .thenReturn(new TaskDetailResult(item, List.of(), List.of(), List.of()));
         when(updateTaskCommandHandler.handle(any())).thenReturn(item);
@@ -150,15 +153,38 @@ class TaskManagementControllerTests {
                         .param("search", "board")
                         .param("sort", "position"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].id").value(taskId.toString()));
+                .andExpect(jsonPath("$.items[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.pagination.page").value(1))
+                .andExpect(jsonPath("$.pagination.size").value(20))
+                .andExpect(jsonPath("$.pagination.total").value(1))
+                .andExpect(jsonPath("$.pagination.totalPages").value(1));
 
         verify(listTaskQueryHandler).handle(argThat(q ->
                 q.projectId().equals(projectId)
                         && "board".equals(q.search())
-                        && q.sort() == TaskSort.POSITION_ASC));
+                        && q.sort() == TaskSort.POSITION_ASC
+                        && q.page() == 1
+                        && q.size() == 20
+                        && !q.pageIgnore()));
+
+        when(listTaskQueryHandler.handle(any())).thenReturn(new TaskListResult(List.of(item), null));
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("pageIgnore", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pagination").doesNotExist());
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
                         .param("sort", "invalid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 

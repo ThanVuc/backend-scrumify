@@ -6,11 +6,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
+import com.scrumify.scrumify.application.common.model.PageSlice;
 import com.scrumify.scrumify.application.scrum.query.detailpbi.TaskItemResult;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.SprintNotFoundException;
@@ -38,7 +40,7 @@ public class ListTaskQueryHandler {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskItemResult> handle(ListTaskQuery query) {
+    public TaskListResult handle(ListTaskQuery query) {
         var claim = currentUserService.getCurrentUser();
         if (claim == null) {
             throw new UserNotFoundException();
@@ -64,19 +66,24 @@ public class ListTaskQueryHandler {
                 ? query.sort()
                 : TaskSort.fromParam(null, query.sprintId());
 
-        return taskRepository.findActiveForUser(
-                        claim.id(),
-                        query.projectId(),
-                        query.pbiId(),
-                        query.isDebt(),
-                        query.status(),
-                        query.priority(),
-                        query.assigneeId(),
-                        query.sprintId(),
-                        query.search(),
-                        effectiveSort)
-                .stream()
+        PageSlice<Task> slice = taskRepository.findActiveForUser(
+                claim.id(),
+                query.projectId(),
+                query.pbiId(),
+                query.isDebt(),
+                query.status(),
+                query.priority(),
+                query.assigneeId(),
+                query.sprintId(),
+                query.search(),
+                effectiveSort,
+                query.page(),
+                query.size(),
+                query.pageIgnore());
+
+        List<TaskItemResult> items = slice.items().stream()
                 .map(TaskItemResult::from)
                 .toList();
+        return new TaskListResult(items, slice.pagination());
     }
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.scrumify.scrumify.application.common.model.PageSlice;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.pbi.PbiType;
@@ -18,7 +19,15 @@ public interface PbiRepository {
     List<Pbi> saveAll(List<Pbi> pbis);
     Optional<Pbi> findById(UUID pbiId);
     Optional<Pbi> findActiveById(UUID pbiId);
-    List<Pbi> findActiveByBacklogId(UUID backlogId, PbiStatus status, PbiType type, UUID epicId, String search);
+    PageSlice<Pbi> findActiveByBacklogId(
+            UUID backlogId,
+            PbiStatus status,
+            PbiType type,
+            UUID epicId,
+            String search,
+            int page,
+            int size,
+            boolean pageIgnore);
     List<Pbi> findActiveByEpicId(UUID epicId);
     List<Pbi> findActiveByEpicIdIn(Collection<UUID> epicIds);
     List<Pbi> findActiveByIdInAndProjectId(Collection<UUID> pbiIds, UUID projectId);

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
+import com.scrumify.scrumify.application.common.model.PageSlice;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.repository.BacklogRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
@@ -84,15 +86,17 @@ class ListPbiQueryHandlerTests {
         pbi.setStatus(PbiStatus.TODO);
         pbi.setPriority(PbiPriority.HIGH);
 
-        when(pbiRepository.findActiveByBacklogId(backlog.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set"))
-                .thenReturn(List.of(pbi));
+        when(pbiRepository.findActiveByBacklogId(
+                backlog.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set", 1, 20, false))
+                .thenReturn(new PageSlice<>(List.of(pbi), PaginationResult.of(1, 20, 1)));
 
         BacklogResult result = handler.handle(new ListPbiQuery(
-                project.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set"));
+                project.getId(), PbiStatus.TODO, PbiType.FEATURE, epic.getId(), "set", 1, 20, false));
 
         assertThat(result.id()).isEqualTo(backlog.getId());
         assertThat(result.projectId()).isEqualTo(project.getId());
         assertThat(result.pbis()).hasSize(1);
+        assertThat(result.pagination()).isEqualTo(new PaginationResult(1, 20, 1, 1));
         PbiResult item = result.pbis().getFirst();
         assertThat(item.code()).isEqualTo("SCRUM-1");
         assertThat(item.type()).isEqualTo("feature");
@@ -100,6 +104,13 @@ class ListPbiQueryHandlerTests {
         assertThat(item.sprint().name()).isEqualTo("Sprint 1");
         assertThat(item.sprint().status()).isEqualTo("ACTIVE");
         assertThat(item.createdBy()).isEqualTo(new PbiResult.UserSummaryResult(user.getId(), "Member"));
+
+        when(pbiRepository.findActiveByBacklogId(backlog.getId(), null, null, null, null, 1, 20, true))
+                .thenReturn(new PageSlice<>(List.of(pbi), null));
+        BacklogResult unpaged = handler.handle(new ListPbiQuery(
+                project.getId(), null, null, null, null, 1, 20, true));
+        assertThat(unpaged.pbis()).hasSize(1);
+        assertThat(unpaged.pagination()).isNull();
     }
 
     @Test
@@ -107,7 +118,8 @@ class ListPbiQueryHandlerTests {
         UUID otherProjectId = UUID.randomUUID();
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, user.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> handler.handle(new ListPbiQuery(otherProjectId, null, null, null, null)))
+        assertThatThrownBy(() -> handler.handle(
+                new ListPbiQuery(otherProjectId, null, null, null, null, 1, 20, false)))
                 .isInstanceOf(ProjectNotFoundException.class);
     }
 }

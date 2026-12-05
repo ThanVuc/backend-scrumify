@@ -27,6 +27,8 @@ import com.scrumify.scrumify.application.scrum.query.detailtask.DetailTaskQueryH
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandler;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 
 @RestController
@@ -77,11 +79,20 @@ public class TaskController {
             @RequestParam(required = false)
             @Pattern(regexp = "^(position|-position|updatedAt|-updatedAt)$",
                     message = "Sort must be position, -position, updatedAt, or -updatedAt")
-            String sort) {
-        var results = listTaskQueryHandler.handle(
+            String sort,
+            @RequestParam(defaultValue = "1")
+            @Min(value = 1, message = "Page must be at least 1")
+            Integer page,
+            @RequestParam(defaultValue = "20")
+            @Min(value = 1, message = "Size must be at least 1")
+            @Max(value = 100, message = "Size must not exceed 100")
+            Integer size,
+            @RequestParam(defaultValue = "false") Boolean pageIgnore) {
+        var result = listTaskQueryHandler.handle(
                 TaskMapper.toListTaskQuery(
-                        projectId, pbiId, isDebt, status, priority, assigneeId, sprintId, search, sort));
-        return TaskMapper.toTaskListResponse(results);
+                        projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                        search, sort, page, size, pageIgnore));
+        return TaskMapper.toTaskListResponse(result);
     }
 
     @GetMapping("/{taskId}")

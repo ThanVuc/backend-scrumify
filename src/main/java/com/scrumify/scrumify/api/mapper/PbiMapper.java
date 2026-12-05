@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.scrumify.scrumify.api.dto.request.pbi.CreatePbiRequest;
 import com.scrumify.scrumify.api.dto.request.pbi.UpdatePbiRequest;
+import com.scrumify.scrumify.api.dto.response.common.PaginationMeta;
 import com.scrumify.scrumify.api.dto.response.pbi.BacklogResponse;
 import com.scrumify.scrumify.api.dto.response.pbi.PbiDetailResponse;
 import com.scrumify.scrumify.api.dto.response.pbi.PbiResponse;
@@ -26,13 +27,23 @@ public final class PbiMapper {
     }
 
     public static ListPbiQuery toListPbiQuery(
-            UUID projectId, String status, String type, UUID epicId, String search) {
+            UUID projectId,
+            String status,
+            String type,
+            UUID epicId,
+            String search,
+            Integer page,
+            Integer size,
+            Boolean pageIgnore) {
         return new ListPbiQuery(
                 projectId,
                 status == null ? null : PbiStatus.valueOf(status),
                 type == null ? null : PbiType.valueOf(type.toUpperCase(Locale.ROOT)),
                 epicId,
-                search);
+                search,
+                page == null ? 1 : page,
+                size == null ? 20 : size,
+                Boolean.TRUE.equals(pageIgnore));
     }
 
     public static CreatePbiCommand toCreatePbiCommand(UUID projectId, CreatePbiRequest request) {
@@ -80,7 +91,8 @@ public final class PbiMapper {
         var pbis = result.pbis().stream()
                 .map(PbiMapper::toPbiResponse)
                 .toList();
-        return new BacklogResponse(result.id(), result.projectId(), pbis);
+        return new BacklogResponse(
+                result.id(), result.projectId(), pbis, PaginationMeta.from(result.pagination()));
     }
 
     public static PbiDetailResponse toPbiDetailResponse(PbiDetailResult result) {

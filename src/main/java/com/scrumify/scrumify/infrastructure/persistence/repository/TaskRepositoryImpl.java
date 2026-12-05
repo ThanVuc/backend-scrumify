@@ -5,8 +5,12 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import com.scrumify.scrumify.application.common.model.PageSlice;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
@@ -75,7 +79,7 @@ public class TaskRepositoryImpl implements TaskRepository {
     }
 
     @Override
-    public List<Task> findActiveForUser(
+    public PageSlice<Task> findActiveForUser(
             UUID userId,
             UUID projectId,
             UUID pbiId,
@@ -85,21 +89,28 @@ public class TaskRepositoryImpl implements TaskRepository {
             UUID assigneeId,
             UUID sprintId,
             String search,
-            TaskSort sort) {
+            TaskSort sort,
+            int page,
+            int size,
+            boolean pageIgnore) {
         boolean hasSearch = search != null && !search.isBlank();
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
         String sortKey = (sort == null ? TaskSort.UPDATED_AT_DESC : sort).name();
-        return jpaTaskRepository.findActiveForUser(
-                userId,
-                projectId,
-                pbiId,
-                isDebt,
-                status,
-                priority,
-                assigneeId,
-                sprintId,
-                hasSearch,
-                searchPattern,
-                sortKey);
+        if (pageIgnore) {
+            List<Task> items = jpaTaskRepository.findActiveForUser(
+                    userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                    hasSearch, searchPattern, sortKey, Pageable.unpaged());
+            return new PageSlice<>(items, null);
+        }
+        long total = jpaTaskRepository.countActiveForUser(
+                userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                hasSearch, searchPattern);
+        if (total == 0) {
+            return new PageSlice<>(List.of(), PaginationResult.of(page, size, 0));
+        }
+        List<Task> items = jpaTaskRepository.findActiveForUser(
+                userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                hasSearch, searchPattern, sortKey, PageRequest.of(page - 1, size));
+        return new PageSlice<>(items, PaginationResult.of(page, size, total));
     }
 }

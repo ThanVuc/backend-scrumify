@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.scrumify.scrumify.api.dto.request.task.CreateTaskRequest;
 import com.scrumify.scrumify.api.dto.request.task.UpdateTaskRequest;
+import com.scrumify.scrumify.api.dto.response.common.PaginationMeta;
 import com.scrumify.scrumify.api.dto.response.pbi.TaskResponse;
 import com.scrumify.scrumify.api.dto.response.task.TaskDetailResponse;
 import com.scrumify.scrumify.api.dto.response.task.TaskListResponse;
@@ -13,6 +14,7 @@ import com.scrumify.scrumify.application.scrum.command.updatetask.UpdateTaskComm
 import com.scrumify.scrumify.application.scrum.query.detailpbi.TaskItemResult;
 import com.scrumify.scrumify.application.scrum.query.detailtask.TaskDetailResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQuery;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskListResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
@@ -45,7 +47,10 @@ public final class TaskMapper {
             UUID assigneeId,
             UUID sprintId,
             String search,
-            String sort) {
+            String sort,
+            Integer page,
+            Integer size,
+            Boolean pageIgnore) {
         return new ListTaskQuery(
                 projectId,
                 pbiId,
@@ -55,7 +60,10 @@ public final class TaskMapper {
                 assigneeId,
                 sprintId,
                 search,
-                TaskSort.fromParam(sort, sprintId));
+                TaskSort.fromParam(sort, sprintId),
+                page == null ? 1 : page,
+                size == null ? 20 : size,
+                Boolean.TRUE.equals(pageIgnore));
     }
 
     public static UpdateTaskCommand toUpdateTaskCommand(UUID projectId, UUID taskId, UpdateTaskRequest request) {
@@ -95,8 +103,10 @@ public final class TaskMapper {
         return PbiMapper.toTaskResponse(result);
     }
 
-    public static TaskListResponse toTaskListResponse(List<TaskItemResult> results) {
-        return new TaskListResponse(results.stream().map(PbiMapper::toTaskResponse).toList());
+    public static TaskListResponse toTaskListResponse(TaskListResult result) {
+        return new TaskListResponse(
+                result.items().stream().map(PbiMapper::toTaskResponse).toList(),
+                PaginationMeta.from(result.pagination()));
     }
 
     public static TaskDetailResponse toTaskDetailResponse(TaskDetailResult result) {

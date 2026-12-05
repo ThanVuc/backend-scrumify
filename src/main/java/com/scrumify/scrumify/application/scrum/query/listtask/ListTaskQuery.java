@@ -14,5 +14,8 @@ public record ListTaskQuery(
         UUID assigneeId,
         UUID sprintId,
         String search,
-        TaskSort sort) {
+        TaskSort sort,
+        int page,
+        int size,
+        boolean pageIgnore) {
 }

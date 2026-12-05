@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
+import com.scrumify.scrumify.application.common.model.PageSlice;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.command.updatetask.UpdateTaskCommand;
 import com.scrumify.scrumify.application.scrum.command.updatetask.UpdateTaskCommandHandler;
 import com.scrumify.scrumify.application.scrum.query.detailpbi.TaskItemResult;
@@ -27,6 +29,7 @@ import com.scrumify.scrumify.application.scrum.query.detailtask.DetailTaskQuery;
 import com.scrumify.scrumify.application.scrum.query.detailtask.DetailTaskQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQuery;
 import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandler;
+import com.scrumify.scrumify.application.scrum.query.listtask.TaskListResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.repository.ChecklistRepository;
 import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
@@ -169,26 +172,29 @@ class TaskHandlersTests {
                 .thenReturn(Optional.of(sprint));
         when(taskRepository.findActiveForUser(
                 creator.getId(), project.getId(), null, null, null, null, null, sprint.getId(), "board",
-                TaskSort.POSITION_ASC))
-                .thenReturn(List.of(task));
+                TaskSort.POSITION_ASC, 1, 20, false))
+                .thenReturn(new PageSlice<>(List.of(task), PaginationResult.of(1, 20, 1)));
 
-        List<TaskItemResult> listed = listHandler.handle(
-                new ListTaskQuery(project.getId(), null, null, null, null, null, sprint.getId(), "board", null));
-        assertThat(listed).hasSize(1);
+        TaskListResult listed = listHandler.handle(
+                new ListTaskQuery(
+                        project.getId(), null, null, null, null, null, sprint.getId(), "board", null, 1, 20, false));
+        assertThat(listed.items()).hasSize(1);
+        assertThat(listed.pagination()).isEqualTo(new PaginationResult(1, 20, 1, 1));
 
         when(taskRepository.findActiveForUser(
                 creator.getId(), project.getId(), null, null, null, null, null, null, null,
-                TaskSort.UPDATED_AT_DESC))
-                .thenReturn(List.of(task));
-        assertThat(listHandler.handle(
-                new ListTaskQuery(project.getId(), null, null, null, null, null, null, null, null)))
-                .hasSize(1);
+                TaskSort.UPDATED_AT_DESC, 1, 20, true))
+                .thenReturn(new PageSlice<>(List.of(task), null));
+        TaskListResult unpaged = listHandler.handle(
+                new ListTaskQuery(project.getId(), null, null, null, null, null, null, null, null, 1, 20, true));
+        assertThat(unpaged.items()).hasSize(1);
+        assertThat(unpaged.pagination()).isNull();
 
         var otherProjectId = java.util.UUID.randomUUID();
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, creator.getId()))
                 .thenReturn(Optional.empty());
         assertThatThrownBy(() -> listHandler.handle(
-                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null, null)))
+                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null, null, 1, 20, false)))
                 .isInstanceOf(ProjectNotFoundException.class);
 
         var detailHandler = new DetailTaskQueryHandler(

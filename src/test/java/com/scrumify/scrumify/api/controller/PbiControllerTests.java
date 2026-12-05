@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import com.scrumify.scrumify.api.advice.GlobalExceptionHandler;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.command.createpbi.CreatePbiCommandHandler;
 import com.scrumify.scrumify.application.scrum.command.updatepbi.UpdatePbiCommandHandler;
 import com.scrumify.scrumify.application.scrum.query.detailpbi.DetailPbiQueryHandler;
@@ -61,11 +62,11 @@ class PbiControllerTests {
     }
 
     @Test
-    void list_returns200WithBacklog() throws Exception {
+    void list_returns200WithBacklogAndPagination() throws Exception {
         UUID projectId = UUID.randomUUID();
         UUID backlogId = UUID.randomUUID();
         when(listPbiQueryHandler.handle(any()))
-                .thenReturn(new BacklogResult(backlogId, projectId, List.of()));
+                .thenReturn(new BacklogResult(backlogId, projectId, List.of(), PaginationResult.of(1, 20, 0)));
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", projectId)
                         .param("status", "TODO")
@@ -73,13 +74,36 @@ class PbiControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(backlogId.toString()))
                 .andExpect(jsonPath("$.projectId").value(projectId.toString()))
-                .andExpect(jsonPath("$.pbis").isArray());
+                .andExpect(jsonPath("$.pbis").isArray())
+                .andExpect(jsonPath("$.pagination.page").value(1))
+                .andExpect(jsonPath("$.pagination.size").value(20))
+                .andExpect(jsonPath("$.pagination.total").value(0))
+                .andExpect(jsonPath("$.pagination.totalPages").value(0));
+
+        when(listPbiQueryHandler.handle(any()))
+                .thenReturn(new BacklogResult(backlogId, projectId, List.of(), null));
+        mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", projectId)
+                        .param("pageIgnore", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pagination").doesNotExist());
+
+        verify(listPbiQueryHandler).handle(argThat(q -> q.pageIgnore() && q.page() == 1 && q.size() == 20));
     }
 
     @Test
-    void list_withInvalidStatus_returns400ValidationError() throws Exception {
+    void list_withInvalidStatusOrPagination_returns400ValidationError() throws Exception {
         mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", UUID.randomUUID())
                         .param("status", "INVALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", UUID.randomUUID())
+                        .param("page", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", UUID.randomUUID())
+                        .param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }

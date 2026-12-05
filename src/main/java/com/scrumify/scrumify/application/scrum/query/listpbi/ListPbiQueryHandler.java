@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
+import com.scrumify.scrumify.application.common.model.PageSlice;
 import com.scrumify.scrumify.application.scrum.repository.BacklogRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
@@ -45,13 +46,20 @@ public class ListPbiQueryHandler {
         var backlog = backlogRepository.findByProjectId(query.projectId())
                 .orElseThrow(BacklogNotFoundException::new);
 
-        List<Pbi> pbis = pbiRepository.findActiveByBacklogId(
-                backlog.getId(), query.status(), query.type(), query.epicId(), query.search());
+        PageSlice<Pbi> slice = pbiRepository.findActiveByBacklogId(
+                backlog.getId(),
+                query.status(),
+                query.type(),
+                query.epicId(),
+                query.search(),
+                query.page(),
+                query.size(),
+                query.pageIgnore());
 
-        List<PbiResult> pbiResults = pbis.stream()
+        List<PbiResult> pbiResults = slice.items().stream()
                 .map(pbi -> PbiResult.from(pbi, pbi.getSprint()))
                 .toList();
 
-        return new BacklogResult(backlog.getId(), query.projectId(), pbiResults);
+        return new BacklogResult(backlog.getId(), query.projectId(), pbiResults, slice.pagination());
     }
 }

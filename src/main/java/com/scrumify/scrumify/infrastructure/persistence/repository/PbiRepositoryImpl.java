@@ -6,8 +6,12 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import com.scrumify.scrumify.application.common.model.PageSlice;
+import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
@@ -63,12 +67,30 @@ public class PbiRepositoryImpl implements PbiRepository {
     }
 
     @Override
-    public List<Pbi> findActiveByBacklogId(
-            UUID backlogId, PbiStatus status, PbiType type, UUID epicId, String search) {
+    public PageSlice<Pbi> findActiveByBacklogId(
+            UUID backlogId,
+            PbiStatus status,
+            PbiType type,
+            UUID epicId,
+            String search,
+            int page,
+            int size,
+            boolean pageIgnore) {
         boolean hasSearch = search != null && !search.isBlank();
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
-        return jpaPbiRepository.findActiveByBacklogIdWithFilters(
+        if (pageIgnore) {
+            List<Pbi> items = jpaPbiRepository.findActiveByBacklogIdWithFilters(
+                    backlogId, status, type, epicId, hasSearch, searchPattern, Pageable.unpaged());
+            return new PageSlice<>(items, null);
+        }
+        long total = jpaPbiRepository.countActiveByBacklogIdWithFilters(
                 backlogId, status, type, epicId, hasSearch, searchPattern);
+        if (total == 0) {
+            return new PageSlice<>(List.of(), PaginationResult.of(page, size, 0));
+        }
+        List<Pbi> items = jpaPbiRepository.findActiveByBacklogIdWithFilters(
+                backlogId, status, type, epicId, hasSearch, searchPattern, PageRequest.of(page - 1, size));
+        return new PageSlice<>(items, PaginationResult.of(page, size, total));
     }
 
     @Override

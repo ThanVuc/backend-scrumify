@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -94,6 +95,26 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
               p.createdAt desc
             """)
     List<Pbi> findActiveByBacklogIdWithFilters(
+            @Param("backlogId") UUID backlogId,
+            @Param("status") PbiStatus status,
+            @Param("type") PbiType type,
+            @Param("epicId") UUID epicId,
+            @Param("hasSearch") boolean hasSearch,
+            @Param("searchPattern") String searchPattern,
+            Pageable pageable);
+
+    @Query("""
+            select count(p) from Pbi p
+            where p.backlog.id = :backlogId
+              and p.archivedAt is null
+              and (:status is null or p.status = :status)
+              and (:type is null or p.type = :type)
+              and (:epicId is null or p.epic.id = :epicId)
+              and (:hasSearch = false
+                   or lower(p.title) like :searchPattern
+                   or lower(p.code) like :searchPattern)
+            """)
+    long countActiveByBacklogIdWithFilters(
             @Param("backlogId") UUID backlogId,
             @Param("status") PbiStatus status,
             @Param("type") PbiType type,
