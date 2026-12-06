@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -274,20 +275,43 @@ class TaskManagementControllerTests {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("core.comment.insufficient_permission"));
 
+        LocalDate logDate = LocalDate.of(2026, 12, 7);
         when(createWorklogCommandHandler.handle(any()))
-                .thenReturn(new WorklogResult(id, taskId, userId, new BigDecimal("1.50"), "Work", now, now));
+                .thenReturn(new WorklogResult(id, taskId, userId, new BigDecimal("1.50"), logDate, "Work", now, now));
         mockMvc.perform(post("/api/v1/tasks/{taskId}/worklogs", taskId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"assigneeId":"%s","timeHours":1.50,"description":"Work"}
+                                {"assigneeId":"%s","timeHours":1.50,"logDate":"2026-12-07","description":"Work"}
                                 """.formatted(userId)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.timeHours").value(1.50));
+                .andExpect(jsonPath("$.timeHours").value(1.50))
+                .andExpect(jsonPath("$.logDate").value("2026-12-07"));
 
         mockMvc.perform(post("/api/v1/tasks/{taskId}/worklogs", taskId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"assigneeId":"%s","timeHours":0}
+                                {"assigneeId":"%s","timeHours":1.50}
+                                """.formatted(userId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        LocalDate updatedDate = LocalDate.of(2026, 12, 8);
+        when(updateWorklogCommandHandler.handle(any()))
+                .thenReturn(new WorklogResult(id, taskId, userId, new BigDecimal("1.50"), updatedDate, "Work", now, now));
+        mockMvc.perform(patch("/api/v1/worklogs/{worklogId}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"logDate":"2026-12-08"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logDate").value("2026-12-08"));
+        verify(updateWorklogCommandHandler).handle(argThat(cmd ->
+                cmd.logDatePresent() && updatedDate.equals(cmd.logDate()) && !cmd.timeHoursPresent()));
+
+        mockMvc.perform(post("/api/v1/tasks/{taskId}/worklogs", taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"assigneeId":"%s","timeHours":0,"logDate":"2026-12-07"}
                                 """.formatted(userId)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));

@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.api.dto.request.worklog;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
@@ -21,6 +22,9 @@ public class UpdateWorklogRequest {
     private BigDecimal timeHours;
     private boolean timeHoursPresent;
 
+    private LocalDate logDate;
+    private boolean logDatePresent;
+
     private String description;
     private boolean descriptionPresent;
 
@@ -34,6 +38,12 @@ public class UpdateWorklogRequest {
     public void setTimeHours(BigDecimal timeHours) {
         this.timeHours = timeHours;
         this.timeHoursPresent = true;
+    }
+
+    @JsonSetter("logDate")
+    public void setLogDate(LocalDate logDate) {
+        this.logDate = logDate;
+        this.logDatePresent = true;
     }
 
     @JsonSetter("description")
@@ -50,5 +60,10 @@ public class UpdateWorklogRequest {
     @AssertTrue(message = "Time hours must not be null")
     public boolean isTimeHoursValid() {
         return !timeHoursPresent || timeHours != null;
+    }
+
+    @AssertTrue(message = "Log date must not be null")
+    public boolean isLogDateValid() {
+        return !logDatePresent || logDate != null;
     }
 }

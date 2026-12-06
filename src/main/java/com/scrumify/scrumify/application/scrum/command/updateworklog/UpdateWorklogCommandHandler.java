@@ -65,6 +65,9 @@ public class UpdateWorklogCommandHandler {
         if (command.timeHoursPresent()) {
             worklog.setTimeHours(command.timeHours());
         }
+        if (command.logDatePresent()) {
+            worklog.setLogDate(command.logDate());
+        }
         if (command.descriptionPresent()) {
             worklog.setDescription(command.description());
         }

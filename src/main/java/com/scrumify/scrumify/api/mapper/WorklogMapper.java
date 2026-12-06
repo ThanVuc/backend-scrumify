@@ -18,7 +18,7 @@ public final class WorklogMapper {
 
     public static CreateWorklogCommand toCreateWorklogCommand(UUID taskId, CreateWorklogRequest request) {
         return new CreateWorklogCommand(
-                taskId, request.assigneeId(), request.timeHours(), request.description());
+                taskId, request.assigneeId(), request.timeHours(), request.logDate(), request.description());
     }
 
     public static UpdateWorklogCommand toUpdateWorklogCommand(UUID worklogId, UpdateWorklogRequest request) {
@@ -28,6 +28,8 @@ public final class WorklogMapper {
                 request.getAssigneeId(),
                 request.isTimeHoursPresent(),
                 request.getTimeHours(),
+                request.isLogDatePresent(),
+                request.getLogDate(),
                 request.isDescriptionPresent(),
                 request.getDescription());
     }
@@ -38,6 +40,7 @@ public final class WorklogMapper {
                 result.taskId(),
                 result.assigneeId(),
                 result.timeHours(),
+                result.logDate(),
                 result.description(),
                 result.createdAt(),
                 result.updatedAt());

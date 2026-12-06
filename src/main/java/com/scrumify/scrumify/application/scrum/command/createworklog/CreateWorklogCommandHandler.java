@@ -61,6 +61,7 @@ public class CreateWorklogCommandHandler {
         worklog.setTask(task);
         worklog.setAssignee(assignee);
         worklog.setTimeHours(command.timeHours());
+        worklog.setLogDate(command.logDate());
         worklog.setDescription(command.description());
 
         return WorklogResult.from(worklogRepository.save(worklog));

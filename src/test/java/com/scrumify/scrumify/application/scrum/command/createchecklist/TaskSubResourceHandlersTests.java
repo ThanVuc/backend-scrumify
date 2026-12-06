@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,8 @@ import com.scrumify.scrumify.application.scrum.command.updatechecklist.UpdateChe
 import com.scrumify.scrumify.application.scrum.command.updatechecklist.UpdateChecklistCommandHandler;
 import com.scrumify.scrumify.application.scrum.command.updatecomment.UpdateCommentCommand;
 import com.scrumify.scrumify.application.scrum.command.updatecomment.UpdateCommentCommandHandler;
+import com.scrumify.scrumify.application.scrum.command.updateworklog.UpdateWorklogCommand;
+import com.scrumify.scrumify.application.scrum.command.updateworklog.UpdateWorklogCommandHandler;
 import com.scrumify.scrumify.application.scrum.query.listpbicomment.ListPbiCommentQueryHandler;
 import com.scrumify.scrumify.application.scrum.repository.ChecklistRepository;
 import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
@@ -43,6 +46,7 @@ import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserRole;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
+import com.scrumify.scrumify.domain.entity.worklog.Worklog;
 import com.scrumify.scrumify.domain.exception.CommentForbiddenException;
 
 class TaskSubResourceHandlersTests {
@@ -177,11 +181,28 @@ class TaskSubResourceHandlersTests {
                 currentUserService, taskRepository, memberRepository, userRepository, worklogRepository);
         when(worklogRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
+        LocalDate logDate = LocalDate.of(2026, 12, 7);
         var result = createHandler.handle(new CreateWorklogCommand(
-                task.getId(), author.getId(), new BigDecimal("2.50"), "Implemented endpoints"));
+                task.getId(), author.getId(), new BigDecimal("2.50"), logDate, "Implemented endpoints"));
 
         assertThat(result.timeHours()).isEqualByComparingTo("2.50");
+        assertThat(result.logDate()).isEqualTo(logDate);
         assertThat(result.assigneeId()).isEqualTo(author.getId());
         verify(worklogRepository).save(any());
+
+        Worklog existing = new Worklog();
+        existing.setTask(task);
+        existing.setAssignee(author);
+        existing.setTimeHours(new BigDecimal("1.00"));
+        existing.setLogDate(logDate);
+        when(worklogRepository.findById(existing.getId())).thenReturn(Optional.of(existing));
+
+        var updateHandler = new UpdateWorklogCommandHandler(
+                currentUserService, worklogRepository, memberRepository, userRepository);
+        LocalDate updatedDate = LocalDate.of(2026, 12, 8);
+        var updated = updateHandler.handle(new UpdateWorklogCommand(
+                existing.getId(), false, null, false, null, true, updatedDate, false, null));
+        assertThat(updated.logDate()).isEqualTo(updatedDate);
+        assertThat(updated.timeHours()).isEqualByComparingTo("1.00");
     }
 }

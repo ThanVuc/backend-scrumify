@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.domain.entity.worklog;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -46,6 +47,10 @@ public class Worklog {
     @Column(name = "time_hours", nullable = false, precision = 10, scale = 2)
     @Setter
     private BigDecimal timeHours;
+
+    @Column(name = "log_date", nullable = false)
+    @Setter
+    private LocalDate logDate;
 
     @Column(columnDefinition = "text")
     @Setter
