@@ -228,12 +228,14 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
     @Query("""
             select t from Task t
             join fetch t.pbi p
+            join p.sprint s
             join fetch p.backlog b
             join fetch b.project pr
             join Member m on m.project = pr and m.user.id = :userId
             where t.assignee.id = :userId
               and t.archivedAt is null
               and p.archivedAt is null
+              and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
             """)
     List<Task> findActiveAssignedToUser(@Param("userId") UUID userId);
 }

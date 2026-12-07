@@ -20,6 +20,7 @@ import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckin;
 import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckinStatus;
 import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
+import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.worklog.Worklog;
@@ -102,7 +103,9 @@ public class CompleteDailyCheckinCommandHandler {
 
                 Task task = taskRepository.findActiveById(item.taskId())
                         .orElseThrow(TaskNotFoundException::new);
-                if (task.getPbi().getArchivedAt() != null) {
+                if (task.getPbi().getArchivedAt() != null
+                        || task.getPbi().getSprint() == null
+                        || task.getPbi().getSprint().getStatus() != SprintStatus.ACTIVE) {
                     throw new TaskNotFoundException();
                 }
 

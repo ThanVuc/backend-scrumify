@@ -34,6 +34,8 @@ import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckinStatus;
 import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.project.Project;
+import com.scrumify.scrumify.domain.entity.sprint.Sprint;
+import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
@@ -78,8 +80,12 @@ class DailyCheckinHandlersTests {
         project = new Project(user, "Scrumify", "SCRUM", "desc");
         Backlog backlog = new Backlog();
         backlog.setProject(project);
+        Sprint activeSprint = new Sprint();
+        activeSprint.setProject(project);
+        activeSprint.setStatus(SprintStatus.ACTIVE);
         pbi = new Pbi();
         pbi.setBacklog(backlog);
+        pbi.setSprint(activeSprint);
 
         when(currentUserService.getCurrentUser())
                 .thenReturn(new JwtClaim(user.getId(), user.getFullName(), user.getEmail(), "MEMBER"));
@@ -224,6 +230,32 @@ class DailyCheckinHandlersTests {
                         otherTask.getId(), TaskStatus.DONE, null, null, null)),
                 null, null)))
                 .isInstanceOf(DailyCheckinTaskForbiddenException.class);
+
+        Pbi backlogPbi = new Pbi();
+        backlogPbi.setBacklog(pbi.getBacklog());
+        Task backlogTask = buildTask("SCRUM-10", "Backlog Task", user);
+        backlogTask.setPbi(backlogPbi);
+        when(taskRepository.findActiveById(backlogTask.getId())).thenReturn(Optional.of(backlogTask));
+        assertThatThrownBy(() -> handler.handle(new CompleteDailyCheckinCommand(
+                List.of(new CompleteDailyCheckinCommand.TaskUpdateItem(
+                        backlogTask.getId(), TaskStatus.DONE, null, null, null)),
+                null, null)))
+                .isInstanceOf(TaskNotFoundException.class);
+
+        Sprint plannedSprint = new Sprint();
+        plannedSprint.setProject(project);
+        plannedSprint.setStatus(SprintStatus.PLANNED);
+        Pbi plannedPbi = new Pbi();
+        plannedPbi.setBacklog(pbi.getBacklog());
+        plannedPbi.setSprint(plannedSprint);
+        Task plannedTask = buildTask("SCRUM-11", "Planned Task", user);
+        plannedTask.setPbi(plannedPbi);
+        when(taskRepository.findActiveById(plannedTask.getId())).thenReturn(Optional.of(plannedTask));
+        assertThatThrownBy(() -> handler.handle(new CompleteDailyCheckinCommand(
+                List.of(new CompleteDailyCheckinCommand.TaskUpdateItem(
+                        plannedTask.getId(), TaskStatus.DONE, null, null, null)),
+                null, null)))
+                .isInstanceOf(TaskNotFoundException.class);
     }
 
     private Task buildTask(String code, String title, User assignee) {
