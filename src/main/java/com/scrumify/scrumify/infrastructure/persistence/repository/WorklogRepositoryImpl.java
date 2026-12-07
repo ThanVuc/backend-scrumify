@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,11 @@ public class WorklogRepositoryImpl implements WorklogRepository {
     @Override
     public List<Worklog> findByTaskIdOrderByCreatedAtDesc(UUID taskId) {
         return jpaWorklogRepository.findByTaskIdOrderByCreatedAtDesc(taskId);
+    }
+
+    @Override
+    public List<Worklog> findByAssigneeIdAndLogDate(UUID assigneeId, LocalDate logDate) {
+        return jpaWorklogRepository.findByAssigneeIdAndLogDate(assigneeId, logDate);
     }
 
     @Override

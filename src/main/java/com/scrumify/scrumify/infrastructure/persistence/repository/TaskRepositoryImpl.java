@@ -113,4 +113,9 @@ public class TaskRepositoryImpl implements TaskRepository {
                 hasSearch, searchPattern, sortKey, PageRequest.of(page - 1, size));
         return new PageSlice<>(items, PaginationResult.of(page, size, total));
     }
+
+    @Override
+    public List<Task> findActiveAssignedToUser(UUID userId) {
+        return jpaTaskRepository.findActiveAssignedToUser(userId);
+    }
 }

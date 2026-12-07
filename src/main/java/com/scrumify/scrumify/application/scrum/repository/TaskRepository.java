@@ -16,6 +16,7 @@ public interface TaskRepository {
     Optional<Task> findById(UUID taskId);
     Optional<Task> findActiveById(UUID taskId);
     List<Task> findActiveByPbiIdOrderByCreatedAtAsc(UUID pbiId);
+    List<Task> findActiveAssignedToUser(UUID userId);
     Optional<Integer> findMaxPositionInColumn(UUID projectId, UUID sprintId, TaskStatus status);
     Optional<Integer> findMaxPositionInColumnExcludingTask(
             UUID projectId, UUID sprintId, TaskStatus status, UUID excludeTaskId);

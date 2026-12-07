@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,4 +24,14 @@ public interface JpaWorklogRepository extends JpaRepository<Worklog, UUID> {
     Optional<Worklog> findByIdWithTaskAndProject(@Param("worklogId") UUID worklogId);
 
     List<Worklog> findByTaskIdOrderByCreatedAtDesc(UUID taskId);
+
+    @Query("""
+            select w from Worklog w
+            join fetch w.task t
+            where w.assignee.id = :assigneeId
+              and w.logDate = :logDate
+            """)
+    List<Worklog> findByAssigneeIdAndLogDate(
+            @Param("assigneeId") UUID assigneeId,
+            @Param("logDate") LocalDate logDate);
 }

@@ -224,4 +224,16 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("projectId") UUID projectId,
             @Param("status") TaskStatus status,
             @Param("excludeTaskId") UUID excludeTaskId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            join fetch p.backlog b
+            join fetch b.project pr
+            join Member m on m.project = pr and m.user.id = :userId
+            where t.assignee.id = :userId
+              and t.archivedAt is null
+              and p.archivedAt is null
+            """)
+    List<Task> findActiveAssignedToUser(@Param("userId") UUID userId);
 }
