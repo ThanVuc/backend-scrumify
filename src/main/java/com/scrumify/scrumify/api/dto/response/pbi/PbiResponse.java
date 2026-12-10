@@ -12,7 +12,6 @@ public record PbiResponse(
         SprintSummary sprint,
         String title,
         String description,
-        String type,
         String status,
         String priority,
         Integer storyPoints,

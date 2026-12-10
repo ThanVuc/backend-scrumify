@@ -1,5 +1,7 @@
 package com.scrumify.scrumify.application.scrum.query.detailtask;
 
+import java.math.BigDecimal;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,9 +69,12 @@ public class DetailTaskQueryHandler {
         var comments = commentRepository.findByTaskIdOrderByCreatedAtAsc(task.getId()).stream()
                 .map(CommentResult::from)
                 .toList();
+        BigDecimal loggedHours = worklogs.stream()
+                .map(WorklogResult::timeHours)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new TaskDetailResult(
-                TaskItemResult.from(task),
+                TaskItemResult.from(task, loggedHours),
                 checklists,
                 worklogs,
                 comments);

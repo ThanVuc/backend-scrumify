@@ -18,6 +18,7 @@ import com.scrumify.scrumify.application.scrum.query.listtask.TaskListResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 
 public final class TaskMapper {
     private TaskMapper() {
@@ -31,6 +32,7 @@ public final class TaskMapper {
                 request.description(),
                 request.pbiId(),
                 request.isDebt(),
+                request.workType() == null ? TaskWorkType.DEVELOPMENT : TaskWorkType.valueOf(request.workType()),
                 request.assigneeId(),
                 request.startDate(),
                 request.dueDate(),
@@ -42,6 +44,7 @@ public final class TaskMapper {
             UUID projectId,
             UUID pbiId,
             Boolean isDebt,
+            String workType,
             String status,
             String priority,
             UUID assigneeId,
@@ -55,6 +58,7 @@ public final class TaskMapper {
                 projectId,
                 pbiId,
                 isDebt,
+                workType == null ? null : TaskWorkType.valueOf(workType),
                 status == null ? null : TaskStatus.valueOf(status),
                 priority == null ? null : TaskPriority.valueOf(priority),
                 assigneeId,
@@ -82,6 +86,10 @@ public final class TaskMapper {
                 request.getPbiId(),
                 request.isDebtPresent(),
                 request.getIsDebt(),
+                request.isWorkTypePresent(),
+                request.isWorkTypePresent() && request.getWorkType() != null
+                        ? TaskWorkType.valueOf(request.getWorkType())
+                        : null,
                 request.isAssigneeIdPresent(),
                 request.getAssigneeId(),
                 request.isStartDatePresent(),

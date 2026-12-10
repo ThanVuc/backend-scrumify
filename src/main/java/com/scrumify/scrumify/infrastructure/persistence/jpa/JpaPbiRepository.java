@@ -12,7 +12,6 @@ import org.springframework.data.repository.query.Param;
 
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 
 public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     @Query("""
@@ -40,10 +39,12 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     long countBacklogByProjectId(@Param("projectId") UUID projectId);
 
     @Query("""
-            select count(p) from Pbi p
+            select count(distinct p) from Task t
+            join t.pbi p
             where p.backlog.project.id = :projectId
               and p.archivedAt is null
-              and p.type = com.scrumify.scrumify.domain.entity.pbi.PbiType.TECHNICAL
+              and t.archivedAt is null
+              and (t.workType = com.scrumify.scrumify.domain.entity.task.TaskWorkType.BUG_FIX or t.debt = true)
             """)
     long countDebtByProjectId(@Param("projectId") UUID projectId);
 
@@ -77,8 +78,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             where p.backlog.id = :backlogId
               and p.archivedAt is null
               and (:status is null or p.status = :status)
-              and (:type is null or p.type = :type)
               and (:epicId is null or p.epic.id = :epicId)
+              and (:unassignedEpic = false or p.epic is null)
               and (:hasSearch = false
                    or lower(p.title) like :searchPattern
                    or lower(p.code) like :searchPattern)
@@ -97,8 +98,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     List<Pbi> findActiveByBacklogIdWithFilters(
             @Param("backlogId") UUID backlogId,
             @Param("status") PbiStatus status,
-            @Param("type") PbiType type,
             @Param("epicId") UUID epicId,
+            @Param("unassignedEpic") boolean unassignedEpic,
             @Param("hasSearch") boolean hasSearch,
             @Param("searchPattern") String searchPattern,
             Pageable pageable);
@@ -108,8 +109,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             where p.backlog.id = :backlogId
               and p.archivedAt is null
               and (:status is null or p.status = :status)
-              and (:type is null or p.type = :type)
               and (:epicId is null or p.epic.id = :epicId)
+              and (:unassignedEpic = false or p.epic is null)
               and (:hasSearch = false
                    or lower(p.title) like :searchPattern
                    or lower(p.code) like :searchPattern)
@@ -117,8 +118,8 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
     long countActiveByBacklogIdWithFilters(
             @Param("backlogId") UUID backlogId,
             @Param("status") PbiStatus status,
-            @Param("type") PbiType type,
             @Param("epicId") UUID epicId,
+            @Param("unassignedEpic") boolean unassignedEpic,
             @Param("hasSearch") boolean hasSearch,
             @Param("searchPattern") String searchPattern);
 

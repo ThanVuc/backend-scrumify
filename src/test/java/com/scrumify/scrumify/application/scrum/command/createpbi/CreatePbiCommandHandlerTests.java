@@ -24,8 +24,8 @@ import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.epic.Epic;
+import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.domain.entity.project.Project;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
@@ -93,16 +93,16 @@ class CreatePbiCommandHandlerTests {
                 .thenReturn(Optional.of(sprint));
 
         PbiResult result = handler.handle(new CreatePbiCommand(
-                project.getId(), "New PBI", "Desc", PbiType.FEATURE, null, 5, epic.getId(), sprint.getId()));
+                project.getId(), "New PBI", "Desc", null, 5, epic.getId(), sprint.getId()));
 
         assertThat(result.code()).isEqualTo("SCRUM-5");
         assertThat(project.getNextIssueNumber()).isEqualTo(6);
         assertThat(result.status()).isEqualTo("TODO");
         assertThat(result.priority()).isEqualTo(PbiPriority.MEDIUM.name());
-        assertThat(result.type()).isEqualTo("feature");
         assertThat(result.epic().id()).isEqualTo(epic.getId());
         assertThat(result.sprint().id()).isEqualTo(sprint.getId());
         assertThat(result.createdBy()).isEqualTo(new PbiResult.UserSummaryResult(user.getId(), "Owner"));
+        verify(pbiRepository).save(org.mockito.ArgumentMatchers.argThat(p -> p.getMoveToTopAt() != null));
         verify(sprintPbiRepository).save(any());
     }
 
@@ -114,7 +114,7 @@ class CreatePbiCommandHandlerTests {
                 .thenReturn(Optional.of(sprint));
 
         assertThatThrownBy(() -> handler.handle(new CreatePbiCommand(
-                project.getId(), "New PBI", null, PbiType.BUG, PbiPriority.HIGH, null, null, sprint.getId())))
+                project.getId(), "New PBI", null, PbiPriority.HIGH, null, null, sprint.getId())))
                 .isInstanceOf(SprintCompletedException.class);
     }
 }

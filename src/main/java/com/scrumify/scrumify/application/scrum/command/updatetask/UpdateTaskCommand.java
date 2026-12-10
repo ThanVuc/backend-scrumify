@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 
 public record UpdateTaskCommand(
         UUID projectId,
@@ -20,6 +21,8 @@ public record UpdateTaskCommand(
         UUID pbiId,
         boolean isDebtPresent,
         Boolean isDebt,
+        boolean workTypePresent,
+        TaskWorkType workType,
         boolean assigneeIdPresent,
         UUID assigneeId,
         boolean startDatePresent,

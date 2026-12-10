@@ -53,6 +53,7 @@ import com.scrumify.scrumify.application.scrum.query.listtask.ListTaskQueryHandl
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskListResult;
 import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.application.scrum.query.listworklog.ListWorklogQueryHandler;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 import com.scrumify.scrumify.domain.exception.CommentForbiddenException;
 import com.scrumify.scrumify.domain.exception.FieldValidationException;
 
@@ -130,8 +131,9 @@ class TaskManagementControllerTests {
 
         TaskItemResult item = new TaskItemResult(
                 taskId, "SCRUM-15", pbiId, "Board", "SCRUM-1", null, null, null,
-                "Implement API", null, "TODO", false, null, null, "HIGH",
-                new BigDecimal("4.50"), new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
+                "Implement API", null, "TODO", false, "BUG_FIX", null, null, "HIGH",
+                new BigDecimal("4.50"), new BigDecimal("2.50"),
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
 
         when(createTaskCommandHandler.handle(any())).thenReturn(item);
         when(listTaskQueryHandler.handle(any()))
@@ -143,18 +145,23 @@ class TaskManagementControllerTests {
         mockMvc.perform(post("/api/v1/projects/{projectId}/tasks", projectId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Implement API","pbiId":"%s","priority":"HIGH","estimatedTimeHour":4.50}
+                                {"title":"Implement API","pbiId":"%s","workType":"BUG_FIX","priority":"HIGH","estimatedTimeHour":4.50}
                                 """.formatted(pbiId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(taskId.toString()))
                 .andExpect(jsonPath("$.code").value("SCRUM-15"))
+                .andExpect(jsonPath("$.workType").value("BUG_FIX"))
+                .andExpect(jsonPath("$.loggedHours").value(2.50))
                 .andExpect(jsonPath("$.position").doesNotExist());
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
                         .param("search", "board")
+                        .param("workType", "BUG_FIX")
                         .param("sort", "position"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.items[0].workType").value("BUG_FIX"))
+                .andExpect(jsonPath("$.items[0].loggedHours").value(2.50))
                 .andExpect(jsonPath("$.pagination.page").value(1))
                 .andExpect(jsonPath("$.pagination.size").value(20))
                 .andExpect(jsonPath("$.pagination.total").value(1))
@@ -163,10 +170,16 @@ class TaskManagementControllerTests {
         verify(listTaskQueryHandler).handle(argThat(q ->
                 q.projectId().equals(projectId)
                         && "board".equals(q.search())
+                        && q.workType() == TaskWorkType.BUG_FIX
                         && q.sort() == TaskSort.POSITION_ASC
                         && q.page() == 1
                         && q.size() == 20
                         && !q.pageIgnore()));
+
+        mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)
+                        .param("workType", "INVALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
         when(listTaskQueryHandler.handle(any())).thenReturn(new TaskListResult(List.of(item), null));
         mockMvc.perform(get("/api/v1/projects/{projectId}/tasks", projectId)

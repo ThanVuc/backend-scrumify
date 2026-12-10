@@ -72,6 +72,11 @@ public class Task {
     @Setter
     private boolean debt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "work_type", nullable = false, length = 32)
+    @Setter
+    private TaskWorkType workType = TaskWorkType.DEVELOPMENT;
+
     @Column(name = "start_date")
     @Setter
     private LocalDate startDate;

@@ -15,7 +15,6 @@ import com.scrumify.scrumify.application.common.model.PaginationResult;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.infrastructure.persistence.jpa.JpaPbiRepository;
 
 @Repository
@@ -70,8 +69,8 @@ public class PbiRepositoryImpl implements PbiRepository {
     public PageSlice<Pbi> findActiveByBacklogId(
             UUID backlogId,
             PbiStatus status,
-            PbiType type,
             UUID epicId,
+            boolean unassignedEpic,
             String search,
             int page,
             int size,
@@ -80,16 +79,16 @@ public class PbiRepositoryImpl implements PbiRepository {
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
         if (pageIgnore) {
             List<Pbi> items = jpaPbiRepository.findActiveByBacklogIdWithFilters(
-                    backlogId, status, type, epicId, hasSearch, searchPattern, Pageable.unpaged());
+                    backlogId, status, epicId, unassignedEpic, hasSearch, searchPattern, Pageable.unpaged());
             return new PageSlice<>(items, null);
         }
         long total = jpaPbiRepository.countActiveByBacklogIdWithFilters(
-                backlogId, status, type, epicId, hasSearch, searchPattern);
+                backlogId, status, epicId, unassignedEpic, hasSearch, searchPattern);
         if (total == 0) {
             return new PageSlice<>(List.of(), PaginationResult.of(page, size, 0));
         }
         List<Pbi> items = jpaPbiRepository.findActiveByBacklogIdWithFilters(
-                backlogId, status, type, epicId, hasSearch, searchPattern, PageRequest.of(page - 1, size));
+                backlogId, status, epicId, unassignedEpic, hasSearch, searchPattern, PageRequest.of(page - 1, size));
         return new PageSlice<>(items, PaginationResult.of(page, size, total));
     }
 

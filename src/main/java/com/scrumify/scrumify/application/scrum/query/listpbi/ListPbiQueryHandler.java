@@ -49,8 +49,8 @@ public class ListPbiQueryHandler {
         PageSlice<Pbi> slice = pbiRepository.findActiveByBacklogId(
                 backlog.getId(),
                 query.status(),
-                query.type(),
                 query.epicId(),
+                query.unassignedEpic(),
                 query.search(),
                 query.page(),
                 query.size(),

@@ -19,9 +19,6 @@ public class UpdatePbiRequest {
     private String description;
     private boolean descriptionPresent;
 
-    private String type;
-    private boolean typePresent;
-
     private String priority;
     private boolean priorityPresent;
 
@@ -51,12 +48,6 @@ public class UpdatePbiRequest {
     public void setDescription(String description) {
         this.description = description;
         this.descriptionPresent = true;
-    }
-
-    @JsonSetter("type")
-    public void setType(String type) {
-        this.type = type;
-        this.typePresent = true;
     }
 
     @JsonSetter("priority")
@@ -100,11 +91,6 @@ public class UpdatePbiRequest {
     @AssertTrue(message = "Title must not be blank")
     public boolean isTitleValid() {
         return !titlePresent || (title != null && !title.isBlank());
-    }
-
-    @AssertTrue(message = "Type must be feature, bug, or technical")
-    public boolean isTypeValid() {
-        return !typePresent || (type != null && type.matches("^(feature|bug|technical)$"));
     }
 
     @AssertTrue(message = "Priority must be LOW, MEDIUM, HIGH, or HIGHEST")

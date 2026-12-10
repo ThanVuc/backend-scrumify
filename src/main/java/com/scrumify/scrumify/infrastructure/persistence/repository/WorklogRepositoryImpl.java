@@ -1,7 +1,11 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +41,18 @@ public class WorklogRepositoryImpl implements WorklogRepository {
     @Override
     public List<Worklog> findByAssigneeIdAndLogDate(UUID assigneeId, LocalDate logDate) {
         return jpaWorklogRepository.findByAssigneeIdAndLogDate(assigneeId, logDate);
+    }
+
+    @Override
+    public Map<UUID, BigDecimal> sumTimeHoursByTaskIdIn(Collection<UUID> taskIds) {
+        if (taskIds == null || taskIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, BigDecimal> result = new HashMap<>();
+        for (Object[] row : jpaWorklogRepository.sumTimeHoursByTaskIdIn(taskIds)) {
+            result.put((UUID) row[0], (BigDecimal) row[1]);
+        }
+        return result;
     }
 
     @Override

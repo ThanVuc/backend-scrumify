@@ -8,7 +8,6 @@ import java.util.UUID;
 import com.scrumify.scrumify.application.common.model.PageSlice;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 
 public interface PbiRepository {
     long countActiveByProjectId(UUID projectId);
@@ -22,8 +21,8 @@ public interface PbiRepository {
     PageSlice<Pbi> findActiveByBacklogId(
             UUID backlogId,
             PbiStatus status,
-            PbiType type,
             UUID epicId,
+            boolean unassignedEpic,
             String search,
             int page,
             int size,

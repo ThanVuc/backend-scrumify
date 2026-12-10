@@ -1,6 +1,7 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,4 +35,12 @@ public interface JpaWorklogRepository extends JpaRepository<Worklog, UUID> {
     List<Worklog> findByAssigneeIdAndLogDate(
             @Param("assigneeId") UUID assigneeId,
             @Param("logDate") LocalDate logDate);
+
+    @Query("""
+            select w.task.id, coalesce(sum(w.timeHours), 0)
+            from Worklog w
+            where w.task.id in :taskIds
+            group by w.task.id
+            """)
+    List<Object[]> sumTimeHoursByTaskIdIn(@Param("taskIds") Collection<UUID> taskIds);
 }

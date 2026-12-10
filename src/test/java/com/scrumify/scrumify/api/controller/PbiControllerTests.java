@@ -70,7 +70,7 @@ class PbiControllerTests {
 
         mockMvc.perform(get("/api/v1/projects/{projectId}/pbis", projectId)
                         .param("status", "TODO")
-                        .param("type", "feature"))
+                        .param("unassignedEpic", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(backlogId.toString()))
                 .andExpect(jsonPath("$.projectId").value(projectId.toString()))
@@ -79,6 +79,8 @@ class PbiControllerTests {
                 .andExpect(jsonPath("$.pagination.size").value(20))
                 .andExpect(jsonPath("$.pagination.total").value(0))
                 .andExpect(jsonPath("$.pagination.totalPages").value(0));
+
+        verify(listPbiQueryHandler).handle(argThat(q -> q.unassignedEpic() && !q.pageIgnore()));
 
         when(listPbiQueryHandler.handle(any()))
                 .thenReturn(new BacklogResult(backlogId, projectId, List.of(), null));
@@ -118,13 +120,13 @@ class PbiControllerTests {
 
         when(createPbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-1", backlogId, null, null, null,
-                "Add board", null, "feature", "TODO", "MEDIUM", 5,
+                "Add board", null, "TODO", "MEDIUM", 5,
                 new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
 
         mockMvc.perform(post("/api/v1/projects/{projectId}/pbis", projectId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Add board","type":"feature","storyPoints":5}
+                                {"title":"Add board","storyPoints":5}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(pbiId.toString()))
@@ -139,7 +141,7 @@ class PbiControllerTests {
         mockMvc.perform(post("/api/v1/projects/{projectId}/pbis", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"","type":"unknown","storyPoints":-1}
+                                {"title":"","storyPoints":-1}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
@@ -155,7 +157,7 @@ class PbiControllerTests {
 
         PbiResult pbiResult = new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
-                "Detail", null, "bug", "INPROGRESS", "HIGH", 3,
+                "Detail", null, "INPROGRESS", "HIGH", 3,
                 new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
         when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(pbiResult, List.of(), List.of()));
 
@@ -176,7 +178,7 @@ class PbiControllerTests {
 
         when(updatePbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
-                "Detail", null, "bug", "DONE", "HIGH", 3,
+                "Detail", null, "DONE", "HIGH", 3,
                 new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
 
         mockMvc.perform(patch("/api/v1/pbis/{pbiId}", pbiId)

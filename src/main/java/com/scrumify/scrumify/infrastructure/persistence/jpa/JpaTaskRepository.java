@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 
 public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
     @Query("""
@@ -63,6 +64,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
               and pr.id = :projectId
               and (:pbiId is null or p.id = :pbiId)
               and (:isDebt is null or t.debt = :isDebt)
+              and (:workType is null or t.workType = :workType)
               and (:status is null or t.status = :status)
               and (:priority is null or t.priority = :priority)
               and (:assigneeId is null or t.assignee.id = :assigneeId)
@@ -82,6 +84,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("projectId") UUID projectId,
             @Param("pbiId") UUID pbiId,
             @Param("isDebt") Boolean isDebt,
+            @Param("workType") TaskWorkType workType,
             @Param("status") TaskStatus status,
             @Param("priority") TaskPriority priority,
             @Param("assigneeId") UUID assigneeId,
@@ -102,6 +105,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
               and pr.id = :projectId
               and (:pbiId is null or p.id = :pbiId)
               and (:isDebt is null or t.debt = :isDebt)
+              and (:workType is null or t.workType = :workType)
               and (:status is null or t.status = :status)
               and (:priority is null or t.priority = :priority)
               and (:assigneeId is null or t.assignee.id = :assigneeId)
@@ -115,6 +119,7 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
             @Param("projectId") UUID projectId,
             @Param("pbiId") UUID pbiId,
             @Param("isDebt") Boolean isDebt,
+            @Param("workType") TaskWorkType workType,
             @Param("status") TaskStatus status,
             @Param("priority") TaskPriority priority,
             @Param("assigneeId") UUID assigneeId,

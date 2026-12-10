@@ -1,0 +1,9 @@
+ALTER TABLE pbis
+    DROP CONSTRAINT IF EXISTS chk_pbis_type,
+    DROP COLUMN type;
+
+ALTER TABLE tasks
+    ADD COLUMN work_type VARCHAR(32) NOT NULL DEFAULT 'DEVELOPMENT',
+    ADD CONSTRAINT chk_tasks_work_type CHECK (
+        work_type IN ('DEVELOPMENT', 'BUG_FIX', 'TESTING', 'DESIGN', 'RESEARCH', 'DOCUMENTATION', 'DEVOPS', 'OTHER')
+    );

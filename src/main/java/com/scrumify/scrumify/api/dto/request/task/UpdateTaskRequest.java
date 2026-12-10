@@ -31,6 +31,9 @@ public class UpdateTaskRequest {
     private Boolean isDebt;
     private boolean isDebtPresent;
 
+    private String workType;
+    private boolean workTypePresent;
+
     private UUID assigneeId;
     private boolean assigneeIdPresent;
 
@@ -81,6 +84,12 @@ public class UpdateTaskRequest {
     public void setIsDebt(Boolean isDebt) {
         this.isDebt = isDebt;
         this.isDebtPresent = true;
+    }
+
+    @JsonSetter("workType")
+    public void setWorkType(String workType) {
+        this.workType = workType;
+        this.workTypePresent = true;
     }
 
     @JsonSetter("assigneeId")
@@ -146,5 +155,12 @@ public class UpdateTaskRequest {
     @AssertTrue(message = "isDebt must not be null")
     public boolean isDebtValid() {
         return !isDebtPresent || isDebt != null;
+    }
+
+    @AssertTrue(message = "Work type must be DEVELOPMENT, BUG_FIX, TESTING, DESIGN, RESEARCH, DOCUMENTATION, DEVOPS, or OTHER")
+    public boolean isWorkTypeValid() {
+        return !workTypePresent
+                || (workType != null
+                        && workType.matches("^(DEVELOPMENT|BUG_FIX|TESTING|DESIGN|RESEARCH|DOCUMENTATION|DEVOPS|OTHER)$"));
     }
 }

@@ -1,7 +1,6 @@
 package com.scrumify.scrumify.application.scrum.query.listpbi;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
@@ -16,7 +15,6 @@ public record PbiResult(
         SprintSummaryResult sprint,
         String title,
         String description,
-        String type,
         String status,
         String priority,
         Integer storyPoints,
@@ -53,7 +51,6 @@ public record PbiResult(
                 sprintSummary,
                 pbi.getTitle(),
                 pbi.getDescription(),
-                pbi.getType().name().toLowerCase(Locale.ROOT),
                 pbi.getStatus().name(),
                 pbi.getPriority().name(),
                 pbi.getStoryPoints(),

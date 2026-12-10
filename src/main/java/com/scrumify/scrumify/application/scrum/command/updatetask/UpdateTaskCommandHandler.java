@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.application.scrum.command.updatetask;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,7 @@ import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
@@ -37,6 +39,7 @@ public class UpdateTaskCommandHandler {
     private final MemberRepository memberRepository;
     private final PbiRepository pbiRepository;
     private final UserRepository userRepository;
+    private final WorklogRepository worklogRepository;
 
     public UpdateTaskCommandHandler(
             CurrentUserService currentUserService,
@@ -44,13 +47,15 @@ public class UpdateTaskCommandHandler {
             TaskRepository taskRepository,
             MemberRepository memberRepository,
             PbiRepository pbiRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            WorklogRepository worklogRepository) {
         this.currentUserService = currentUserService;
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
         this.memberRepository = memberRepository;
         this.pbiRepository = pbiRepository;
         this.userRepository = userRepository;
+        this.worklogRepository = worklogRepository;
     }
 
     @Transactional
@@ -120,6 +125,9 @@ public class UpdateTaskCommandHandler {
         }
         if (command.isDebtPresent()) {
             task.setDebt(Boolean.TRUE.equals(command.isDebt()));
+        }
+        if (command.workTypePresent() && command.workType() != null) {
+            task.setWorkType(command.workType());
         }
         if (command.startDatePresent()) {
             task.setStartDate(command.startDate());
@@ -200,12 +208,18 @@ public class UpdateTaskCommandHandler {
                 }
                 task.touchUpdatedAt();
                 taskRepository.saveAll(rebalanced);
-                return TaskItemResult.from(task);
+                return toResultWithLoggedHours(task);
             }
         }
 
         task.touchUpdatedAt();
         var savedTask = taskRepository.save(task);
-        return TaskItemResult.from(savedTask);
+        return toResultWithLoggedHours(savedTask);
+    }
+
+    private TaskItemResult toResultWithLoggedHours(Task task) {
+        BigDecimal loggedHours = worklogRepository.sumTimeHoursByTaskIdIn(List.of(task.getId()))
+                .getOrDefault(task.getId(), BigDecimal.ZERO);
+        return TaskItemResult.from(task, loggedHours);
     }
 }

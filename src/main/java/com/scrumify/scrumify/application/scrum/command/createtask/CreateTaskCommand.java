@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 
 public record CreateTaskCommand(
         UUID projectId,
@@ -12,6 +13,7 @@ public record CreateTaskCommand(
         String description,
         UUID pbiId,
         Boolean isDebt,
+        TaskWorkType workType,
         UUID assigneeId,
         LocalDate startDate,
         LocalDate dueDate,

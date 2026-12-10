@@ -41,7 +41,6 @@ import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.domain.entity.project.Project;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
@@ -320,7 +319,6 @@ class SprintHandlersTests {
         pbi.setCreatedBy(creator);
         pbi.setCode(code);
         pbi.setTitle("Title " + code);
-        pbi.setType(PbiType.FEATURE);
         pbi.setStatus(status);
         pbi.setPriority(PbiPriority.MEDIUM);
         pbi.setStoryPoints(storyPoints);

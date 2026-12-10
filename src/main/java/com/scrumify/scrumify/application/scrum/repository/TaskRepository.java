@@ -9,6 +9,7 @@ import com.scrumify.scrumify.application.scrum.query.listtask.TaskSort;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 
 public interface TaskRepository {
     Task save(Task task);
@@ -27,6 +28,7 @@ public interface TaskRepository {
             UUID projectId,
             UUID pbiId,
             Boolean isDebt,
+            TaskWorkType workType,
             TaskStatus status,
             TaskPriority priority,
             UUID assigneeId,

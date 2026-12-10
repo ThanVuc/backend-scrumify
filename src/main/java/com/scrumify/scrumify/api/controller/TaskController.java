@@ -68,6 +68,11 @@ public class TaskController {
             @RequestParam(required = false) UUID pbiId,
             @RequestParam(required = false) Boolean isDebt,
             @RequestParam(required = false)
+            @Pattern(
+                    regexp = "^(DEVELOPMENT|BUG_FIX|TESTING|DESIGN|RESEARCH|DOCUMENTATION|DEVOPS|OTHER)$",
+                    message = "Work type must be DEVELOPMENT, BUG_FIX, TESTING, DESIGN, RESEARCH, DOCUMENTATION, DEVOPS, or OTHER")
+            String workType,
+            @RequestParam(required = false)
             @Pattern(regexp = "^(TODO|INPROGRESS|INREVIEW|DONE)$", message = "Status must be TODO, INPROGRESS, INREVIEW, or DONE")
             String status,
             @RequestParam(required = false)
@@ -90,7 +95,7 @@ public class TaskController {
             @RequestParam(defaultValue = "false") Boolean pageIgnore) {
         var result = listTaskQueryHandler.handle(
                 TaskMapper.toListTaskQuery(
-                        projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                        projectId, pbiId, isDebt, workType, status, priority, assigneeId, sprintId,
                         search, sort, page, size, pageIgnore));
         return TaskMapper.toTaskListResponse(result);
     }

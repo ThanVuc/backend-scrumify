@@ -14,10 +14,6 @@ public record CreatePbiRequest(
 
         String description,
 
-        @NotBlank(message = "Type is required")
-        @Pattern(regexp = "^(feature|bug|technical)$", message = "Type must be feature, bug, or technical")
-        String type,
-
         @Pattern(regexp = "^(LOW|MEDIUM|HIGH|HIGHEST)$", message = "Priority must be LOW, MEDIUM, HIGH, or HIGHEST")
         String priority,
 

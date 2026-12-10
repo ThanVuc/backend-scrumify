@@ -1,6 +1,5 @@
 package com.scrumify.scrumify.api.mapper;
 
-import java.util.Locale;
 import java.util.UUID;
 
 import com.scrumify.scrumify.api.dto.request.pbi.CreatePbiRequest;
@@ -19,7 +18,6 @@ import com.scrumify.scrumify.application.scrum.query.listpbi.ListPbiQuery;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 
 public final class PbiMapper {
     private PbiMapper() {
@@ -29,8 +27,8 @@ public final class PbiMapper {
     public static ListPbiQuery toListPbiQuery(
             UUID projectId,
             String status,
-            String type,
             UUID epicId,
+            Boolean unassignedEpic,
             String search,
             Integer page,
             Integer size,
@@ -38,8 +36,8 @@ public final class PbiMapper {
         return new ListPbiQuery(
                 projectId,
                 status == null ? null : PbiStatus.valueOf(status),
-                type == null ? null : PbiType.valueOf(type.toUpperCase(Locale.ROOT)),
                 epicId,
+                Boolean.TRUE.equals(unassignedEpic),
                 search,
                 page == null ? 1 : page,
                 size == null ? 20 : size,
@@ -51,7 +49,6 @@ public final class PbiMapper {
                 projectId,
                 request.title(),
                 request.description(),
-                PbiType.valueOf(request.type().toUpperCase(Locale.ROOT)),
                 request.priority() == null ? null : PbiPriority.valueOf(request.priority()),
                 request.storyPoints(),
                 request.epicId(),
@@ -65,10 +62,6 @@ public final class PbiMapper {
                 request.getTitle(),
                 request.isDescriptionPresent(),
                 request.getDescription(),
-                request.isTypePresent(),
-                request.isTypePresent() && request.getType() != null
-                        ? PbiType.valueOf(request.getType().toUpperCase(Locale.ROOT))
-                        : null,
                 request.isPriorityPresent(),
                 request.isPriorityPresent() && request.getPriority() != null
                         ? PbiPriority.valueOf(request.getPriority())
@@ -122,7 +115,6 @@ public final class PbiMapper {
                 sprint,
                 result.title(),
                 result.description(),
-                result.type(),
                 result.status(),
                 result.priority(),
                 result.storyPoints(),
@@ -150,10 +142,12 @@ public final class PbiMapper {
                 task.description(),
                 task.status(),
                 task.isDebt(),
+                task.workType(),
                 task.startDate(),
                 task.dueDate(),
                 task.priority(),
                 task.estimatedTimeHour(),
+                task.loggedHours(),
                 createdBy,
                 task.createdAt(),
                 task.updatedAt(),

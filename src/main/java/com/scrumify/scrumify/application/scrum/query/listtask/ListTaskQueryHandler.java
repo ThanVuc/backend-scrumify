@@ -1,6 +1,9 @@
 package com.scrumify.scrumify.application.scrum.query.listtask;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +15,7 @@ import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
@@ -25,18 +29,21 @@ public class ListTaskQueryHandler {
     private final PbiRepository pbiRepository;
     private final SprintRepository sprintRepository;
     private final TaskRepository taskRepository;
+    private final WorklogRepository worklogRepository;
 
     public ListTaskQueryHandler(
             CurrentUserService currentUserService,
             ProjectRepository projectRepository,
             PbiRepository pbiRepository,
             SprintRepository sprintRepository,
-            TaskRepository taskRepository) {
+            TaskRepository taskRepository,
+            WorklogRepository worklogRepository) {
         this.currentUserService = currentUserService;
         this.projectRepository = projectRepository;
         this.pbiRepository = pbiRepository;
         this.sprintRepository = sprintRepository;
         this.taskRepository = taskRepository;
+        this.worklogRepository = worklogRepository;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +78,7 @@ public class ListTaskQueryHandler {
                 query.projectId(),
                 query.pbiId(),
                 query.isDebt(),
+                query.workType(),
                 query.status(),
                 query.priority(),
                 query.assigneeId(),
@@ -81,8 +89,12 @@ public class ListTaskQueryHandler {
                 query.size(),
                 query.pageIgnore());
 
+        Map<UUID, BigDecimal> loggedHoursByTaskId = slice.items().isEmpty()
+                ? Map.of()
+                : worklogRepository.sumTimeHoursByTaskIdIn(slice.items().stream().map(Task::getId).toList());
+
         List<TaskItemResult> items = slice.items().stream()
-                .map(TaskItemResult::from)
+                .map(task -> TaskItemResult.from(task, loggedHoursByTaskId.getOrDefault(task.getId(), BigDecimal.ZERO)))
                 .toList();
         return new TaskListResult(items, slice.pagination());
     }

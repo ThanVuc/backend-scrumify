@@ -23,6 +23,11 @@ public record CreateTaskRequest(
 
         Boolean isDebt,
 
+        @Pattern(
+                regexp = "^(DEVELOPMENT|BUG_FIX|TESTING|DESIGN|RESEARCH|DOCUMENTATION|DEVOPS|OTHER)$",
+                message = "Work type must be DEVELOPMENT, BUG_FIX, TESTING, DESIGN, RESEARCH, DOCUMENTATION, DEVOPS, or OTHER")
+        String workType,
+
         UUID assigneeId,
 
         LocalDate startDate,

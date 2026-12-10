@@ -16,6 +16,7 @@ import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 import com.scrumify.scrumify.infrastructure.persistence.jpa.JpaTaskRepository;
 
 @Repository
@@ -84,6 +85,7 @@ public class TaskRepositoryImpl implements TaskRepository {
             UUID projectId,
             UUID pbiId,
             Boolean isDebt,
+            TaskWorkType workType,
             TaskStatus status,
             TaskPriority priority,
             UUID assigneeId,
@@ -98,18 +100,18 @@ public class TaskRepositoryImpl implements TaskRepository {
         String sortKey = (sort == null ? TaskSort.UPDATED_AT_DESC : sort).name();
         if (pageIgnore) {
             List<Task> items = jpaTaskRepository.findActiveForUser(
-                    userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                    userId, projectId, pbiId, isDebt, workType, status, priority, assigneeId, sprintId,
                     hasSearch, searchPattern, sortKey, Pageable.unpaged());
             return new PageSlice<>(items, null);
         }
         long total = jpaTaskRepository.countActiveForUser(
-                userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                userId, projectId, pbiId, isDebt, workType, status, priority, assigneeId, sprintId,
                 hasSearch, searchPattern);
         if (total == 0) {
             return new PageSlice<>(List.of(), PaginationResult.of(page, size, 0));
         }
         List<Task> items = jpaTaskRepository.findActiveForUser(
-                userId, projectId, pbiId, isDebt, status, priority, assigneeId, sprintId,
+                userId, projectId, pbiId, isDebt, workType, status, priority, assigneeId, sprintId,
                 hasSearch, searchPattern, sortKey, PageRequest.of(page - 1, size));
         return new PageSlice<>(items, PaginationResult.of(page, size, total));
     }

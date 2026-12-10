@@ -47,6 +47,7 @@ import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskPriority;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserRole;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
@@ -121,7 +122,7 @@ class TaskHandlersTests {
                 .thenReturn(Optional.of(2000));
 
         TaskItemResult result = handler.handle(new CreateTaskCommand(
-                project.getId(), "Implement API", "Details", pbi.getId(), null, creator.getId(),
+                project.getId(), "Implement API", "Details", pbi.getId(), null, null, creator.getId(),
                 null, null, TaskPriority.HIGH, new BigDecimal("4.50")));
 
         assertThat(result.code()).isEqualTo("SCRUM-15");
@@ -129,15 +130,18 @@ class TaskHandlersTests {
         assertThat(result.title()).isEqualTo("Implement API");
         assertThat(result.status()).isEqualTo("TODO");
         assertThat(result.isDebt()).isFalse();
+        assertThat(result.workType()).isEqualTo("DEVELOPMENT");
+        assertThat(result.loggedHours()).isEqualByComparingTo("0");
         assertThat(result.sprint().id()).isEqualTo(sprint.getId());
         assertThat(result.createdBy().id()).isEqualTo(creator.getId());
         verify(taskRepository).save(org.mockito.ArgumentMatchers.argThat(t -> t.getPosition() == 3000));
 
         when(taskRepository.findMaxPositionInColumn(project.getId(), sprint.getId(), TaskStatus.TODO))
                 .thenReturn(Optional.empty());
-        handler.handle(new CreateTaskCommand(
-                project.getId(), "First Task", null, pbi.getId(), null, null,
+        TaskItemResult bugFix = handler.handle(new CreateTaskCommand(
+                project.getId(), "First Task", null, pbi.getId(), null, TaskWorkType.BUG_FIX, null,
                 null, null, TaskPriority.LOW, null));
+        assertThat(bugFix.workType()).isEqualTo("BUG_FIX");
         verify(taskRepository).save(org.mockito.ArgumentMatchers.argThat(t -> t.getPosition() == 1000));
     }
 
@@ -151,7 +155,7 @@ class TaskHandlersTests {
         when(memberRepository.existsByProjectIdAndUserId(project.getId(), outsider.getId())).thenReturn(false);
 
         assertThatThrownBy(() -> handler.handle(new CreateTaskCommand(
-                project.getId(), "Task", null, pbi.getId(), false, outsider.getId(), null, null, TaskPriority.LOW, null)))
+                project.getId(), "Task", null, pbi.getId(), false, null, outsider.getId(), null, null, TaskPriority.LOW, null)))
                 .isInstanceOf(InvalidAssigneeException.class);
     }
 
@@ -165,28 +169,31 @@ class TaskHandlersTests {
         task.setPriority(TaskPriority.MEDIUM);
 
         var listHandler = new ListTaskQueryHandler(
-                currentUserService, projectRepository, pbiRepository, sprintRepository, taskRepository);
+                currentUserService, projectRepository, pbiRepository, sprintRepository, taskRepository, worklogRepository);
         when(projectRepository.findDetailByIdAndUserId(project.getId(), creator.getId()))
                 .thenReturn(Optional.of(project));
         when(sprintRepository.findByIdAndProjectId(sprint.getId(), project.getId()))
                 .thenReturn(Optional.of(sprint));
         when(taskRepository.findActiveForUser(
-                creator.getId(), project.getId(), null, null, null, null, null, sprint.getId(), "board",
+                creator.getId(), project.getId(), null, null, null, null, null, null, sprint.getId(), "board",
                 TaskSort.POSITION_ASC, 1, 20, false))
                 .thenReturn(new PageSlice<>(List.of(task), PaginationResult.of(1, 20, 1)));
+        when(worklogRepository.sumTimeHoursByTaskIdIn(List.of(task.getId())))
+                .thenReturn(java.util.Map.of(task.getId(), new BigDecimal("3.25")));
 
         TaskListResult listed = listHandler.handle(
                 new ListTaskQuery(
-                        project.getId(), null, null, null, null, null, sprint.getId(), "board", null, 1, 20, false));
+                        project.getId(), null, null, null, null, null, null, sprint.getId(), "board", null, 1, 20, false));
         assertThat(listed.items()).hasSize(1);
+        assertThat(listed.items().get(0).loggedHours()).isEqualByComparingTo("3.25");
         assertThat(listed.pagination()).isEqualTo(new PaginationResult(1, 20, 1, 1));
 
         when(taskRepository.findActiveForUser(
-                creator.getId(), project.getId(), null, null, null, null, null, null, null,
+                creator.getId(), project.getId(), null, null, null, null, null, null, null, null,
                 TaskSort.UPDATED_AT_DESC, 1, 20, true))
                 .thenReturn(new PageSlice<>(List.of(task), null));
         TaskListResult unpaged = listHandler.handle(
-                new ListTaskQuery(project.getId(), null, null, null, null, null, null, null, null, 1, 20, true));
+                new ListTaskQuery(project.getId(), null, null, null, null, null, null, null, null, null, 1, 20, true));
         assertThat(unpaged.items()).hasSize(1);
         assertThat(unpaged.pagination()).isNull();
 
@@ -194,7 +201,7 @@ class TaskHandlersTests {
         when(projectRepository.findDetailByIdAndUserId(otherProjectId, creator.getId()))
                 .thenReturn(Optional.empty());
         assertThatThrownBy(() -> listHandler.handle(
-                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null, null, 1, 20, false)))
+                new ListTaskQuery(otherProjectId, null, null, null, null, null, null, null, null, null, 1, 20, false)))
                 .isInstanceOf(ProjectNotFoundException.class);
 
         var detailHandler = new DetailTaskQueryHandler(
@@ -213,7 +220,7 @@ class TaskHandlersTests {
     @Test
     void updateTask_archiveIdempotentAndArchivedRejectsNormalUpdatesWith404() {
         var handler = new UpdateTaskCommandHandler(
-                currentUserService, projectRepository, taskRepository, memberRepository, pbiRepository, userRepository);
+                currentUserService, projectRepository, taskRepository, memberRepository, pbiRepository, userRepository, worklogRepository);
         Task task = new Task();
         task.setPbi(pbi);
         task.setCreatedBy(creator);
@@ -228,20 +235,20 @@ class TaskHandlersTests {
 
         TaskItemResult archived = handler.handle(new UpdateTaskCommand(
                 project.getId(), task.getId(), false, null, false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null, false, null, true));
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null, false, null, true));
         assertThat(archived.archivedAt()).isEqualTo(Instant.parse("2026-12-01T00:00:00Z"));
         verify(taskRepository, never()).save(any());
 
         assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
                 project.getId(), task.getId(), true, "Renamed", false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null, false, null, null)))
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null, false, null, null)))
                 .isInstanceOf(TaskNotFoundException.class);
     }
 
     @Test
     void updateTask_sparseOrderingDragAndDropAndRebalance() {
         var handler = new UpdateTaskCommandHandler(
-                currentUserService, projectRepository, taskRepository, memberRepository, pbiRepository, userRepository);
+                currentUserService, projectRepository, taskRepository, memberRepository, pbiRepository, userRepository, worklogRepository);
         when(projectRepository.findDetailByIdAndUserId(project.getId(), creator.getId()))
                 .thenReturn(Optional.of(project));
 
@@ -257,9 +264,10 @@ class TaskHandlersTests {
                 .thenReturn(Optional.of(2000));
         handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, true, TaskStatus.INPROGRESS,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, true, TaskWorkType.BUG_FIX, false, null, false, null, false, null, false, null,
                 false, null, false, null, null));
         assertThat(moved.getPosition()).isEqualTo(3000);
+        assertThat(moved.getWorkType()).isEqualTo(TaskWorkType.BUG_FIX);
 
         // 2. Explicit moveBelowTaskId = null -> move to top (allows negative)
         anchor.setPosition(500);
@@ -268,7 +276,7 @@ class TaskHandlersTests {
                 .thenReturn(List.of(anchor, next));
         handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, null, null));
         assertThat(moved.getPosition()).isEqualTo(-500);
 
@@ -277,7 +285,7 @@ class TaskHandlersTests {
         next.setPosition(2000);
         handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, anchor.getId(), null));
         assertThat(moved.getPosition()).isEqualTo(1500);
 
@@ -287,7 +295,7 @@ class TaskHandlersTests {
                 .thenReturn(List.of(anchor));
         handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, anchor.getId(), null));
         assertThat(moved.getPosition()).isEqualTo(2000);
 
@@ -299,7 +307,7 @@ class TaskHandlersTests {
                 .thenReturn(List.of(anchor, next));
         handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, anchor.getId(), null));
         assertThat(anchor.getPosition()).isEqualTo(1000);
         assertThat(moved.getPosition()).isEqualTo(2000);
@@ -309,7 +317,7 @@ class TaskHandlersTests {
         // 6. Self-reference throws FieldValidationException
         assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, moved.getId(), null)))
                 .isInstanceOf(FieldValidationException.class);
 
@@ -317,7 +325,7 @@ class TaskHandlersTests {
         anchor.setStatus(TaskStatus.DONE);
         assertThatThrownBy(() -> handler.handle(new UpdateTaskCommand(
                 project.getId(), moved.getId(), false, null, false, null, false, null,
-                false, null, false, null, false, null, false, null, false, null, false, null,
+                false, null, false, null, false, null, false, null, false, null, false, null, false, null,
                 false, null, true, anchor.getId(), null)))
                 .isInstanceOf(InvalidTaskReorderException.class);
     }

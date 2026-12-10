@@ -1,5 +1,7 @@
 package com.scrumify.scrumify.application.scrum.command.createpbi;
 
+import java.time.Instant;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -99,9 +101,9 @@ public class CreatePbiCommandHandler {
         pbi.setCode(project.getCodePrefix() + "-" + issueNumber);
         pbi.setTitle(command.title().trim());
         pbi.setDescription(command.description());
-        pbi.setType(command.type());
         pbi.setStatus(PbiStatus.TODO);
         pbi.setPriority(command.priority() != null ? command.priority() : PbiPriority.MEDIUM);
+        pbi.setMoveToTopAt(Instant.now());
         pbi.setStoryPoints(command.storyPoints());
 
         var savedPbi = pbiRepository.save(pbi);

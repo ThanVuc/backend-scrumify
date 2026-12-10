@@ -58,10 +58,8 @@ public class PbiController {
             @RequestParam(required = false)
             @Pattern(regexp = "^(TODO|INPROGRESS|INREVIEW|DONE)$", message = "Status must be TODO, INPROGRESS, INREVIEW, or DONE")
             String status,
-            @RequestParam(required = false)
-            @Pattern(regexp = "^(feature|bug|technical)$", message = "Type must be feature, bug, or technical")
-            String type,
             @RequestParam(required = false) UUID epicId,
+            @RequestParam(required = false) Boolean unassignedEpic,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "1")
             @Min(value = 1, message = "Page must be at least 1")
@@ -72,7 +70,7 @@ public class PbiController {
             Integer size,
             @RequestParam(defaultValue = "false") Boolean pageIgnore) {
         var result = listPbiQueryHandler.handle(
-                PbiMapper.toListPbiQuery(projectId, status, type, epicId, search, page, size, pageIgnore));
+                PbiMapper.toListPbiQuery(projectId, status, epicId, unassignedEpic, search, page, size, pageIgnore));
         return PbiMapper.toBacklogResponse(result);
     }
 

@@ -14,7 +14,7 @@ spring:
     name: scrumify
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://scrumify-sandbox:5433/scrumify}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/scrumify}
     username: ${SPRING_DATASOURCE_USERNAME:scrumify}
     password: ${SPRING_DATASOURCE_PASSWORD:@scrumify123}
     driver-class-name: org.postgresql.Driver

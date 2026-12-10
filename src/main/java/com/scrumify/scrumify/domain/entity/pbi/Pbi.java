@@ -71,11 +71,6 @@ public class Pbi {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     @Setter
-    private PbiType type;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 32)
-    @Setter
     private PbiStatus status;
 
     @Enumerated(EnumType.STRING)

@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 
 public record UpdatePbiCommand(
         UUID pbiId,
@@ -12,8 +11,6 @@ public record UpdatePbiCommand(
         String title,
         boolean descriptionPresent,
         String description,
-        boolean typePresent,
-        PbiType type,
         boolean priorityPresent,
         PbiPriority priority,
         boolean storyPointsPresent,

@@ -107,9 +107,6 @@ public class UpdatePbiCommandHandler {
         if (command.descriptionPresent()) {
             pbi.setDescription(command.description());
         }
-        if (command.typePresent()) {
-            pbi.setType(command.type());
-        }
         if (command.priorityPresent()) {
             pbi.setPriority(command.priority());
         }

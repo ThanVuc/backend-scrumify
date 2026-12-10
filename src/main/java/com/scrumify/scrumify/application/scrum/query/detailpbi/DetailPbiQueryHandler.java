@@ -1,5 +1,10 @@
 package com.scrumify.scrumify.application.scrum.query.detailpbi;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,6 +15,8 @@ import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
+import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
+import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
@@ -20,18 +27,21 @@ public class DetailPbiQueryHandler {
     private final ProjectRepository projectRepository;
     private final TaskRepository taskRepository;
     private final CommentRepository commentRepository;
+    private final WorklogRepository worklogRepository;
 
     public DetailPbiQueryHandler(
             CurrentUserService currentUserService,
             PbiRepository pbiRepository,
             ProjectRepository projectRepository,
             TaskRepository taskRepository,
-            CommentRepository commentRepository) {
+            CommentRepository commentRepository,
+            WorklogRepository worklogRepository) {
         this.currentUserService = currentUserService;
         this.pbiRepository = pbiRepository;
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
         this.commentRepository = commentRepository;
+        this.worklogRepository = worklogRepository;
     }
 
     @Transactional(readOnly = true)
@@ -49,8 +59,12 @@ public class DetailPbiQueryHandler {
                 .orElseThrow(PbiNotFoundException::new);
 
         var pbiResult = PbiResult.from(pbi, pbi.getSprint());
-        var tasks = taskRepository.findActiveByPbiIdOrderByCreatedAtAsc(pbi.getId()).stream()
-                .map(TaskItemResult::from)
+        List<Task> taskEntities = taskRepository.findActiveByPbiIdOrderByCreatedAtAsc(pbi.getId());
+        Map<UUID, BigDecimal> loggedHoursByTaskId = taskEntities.isEmpty()
+                ? Map.of()
+                : worklogRepository.sumTimeHoursByTaskIdIn(taskEntities.stream().map(Task::getId).toList());
+        var tasks = taskEntities.stream()
+                .map(task -> TaskItemResult.from(task, loggedHoursByTaskId.getOrDefault(task.getId(), BigDecimal.ZERO)))
                 .toList();
         var comments = commentRepository.findByPbiIdOrderByCreatedAtAsc(pbi.getId()).stream()
                 .map(CommentResult::from)

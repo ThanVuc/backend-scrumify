@@ -185,7 +185,7 @@ class SprintControllerTests {
         PbiResult donePbi = new PbiResult(
                 pbiId, "SCRUM-12", backlogId, null, null,
                 new PbiResult.SprintSummaryResult(sprintId, "Sprint 1", "COMPLETED"),
-                "Done PBI", null, "feature", "DONE", "HIGH", 5,
+                "Done PBI", null, "DONE", "HIGH", 5,
                 new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
         when(updateSprintStatusCommandHandler.handle(any()))
                 .thenReturn(new SprintStatusResult(sprint, List.of(donePbi), List.of()));

@@ -14,6 +14,7 @@ import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
+import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
@@ -96,6 +97,7 @@ public class CreateTaskCommandHandler {
         task.setDescription(command.description());
         task.setStatus(TaskStatus.TODO);
         task.setDebt(Boolean.TRUE.equals(command.isDebt()));
+        task.setWorkType(command.workType() != null ? command.workType() : TaskWorkType.DEVELOPMENT);
         task.setStartDate(command.startDate());
         task.setDueDate(command.dueDate());
         task.setPriority(command.priority());

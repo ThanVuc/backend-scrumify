@@ -27,7 +27,6 @@ import com.scrumify.scrumify.domain.entity.epic.Epic;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
-import com.scrumify.scrumify.domain.entity.pbi.PbiType;
 import com.scrumify.scrumify.domain.entity.project.Project;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
@@ -77,7 +76,6 @@ class UpdatePbiCommandHandlerTests {
         pbi.setCreatedBy(user);
         pbi.setCode("SCRUM-1");
         pbi.setTitle("Original");
-        pbi.setType(PbiType.FEATURE);
         pbi.setStatus(PbiStatus.TODO);
         pbi.setPriority(PbiPriority.MEDIUM);
 
@@ -99,7 +97,6 @@ class UpdatePbiCommandHandlerTests {
         PbiResult cleared = handler.handle(new UpdatePbiCommand(
                 pbi.getId(),
                 true, "Updated Title",
-                false, null,
                 false, null,
                 true, PbiPriority.HIGHEST,
                 false, null,
@@ -126,7 +123,7 @@ class UpdatePbiCommandHandlerTests {
                 .thenReturn(false);
 
         PbiResult assigned = handler.handle(new UpdatePbiCommand(
-                pbi.getId(), false, null, false, null, false, null, false, null,
+                pbi.getId(), false, null, false, null, false, null,
                 false, null, false, null, false, null, true, nextSprint.getId(), null, null));
 
         assertThat(assigned.sprint().id()).isEqualTo(nextSprint.getId());
@@ -138,14 +135,14 @@ class UpdatePbiCommandHandlerTests {
         pbi.setArchivedAt(Instant.parse("2026-11-20T00:00:00Z"));
 
         PbiResult archivedResult = handler.handle(new UpdatePbiCommand(
-                pbi.getId(), false, null, false, null, false, null, false, null,
+                pbi.getId(), false, null, false, null, false, null,
                 false, null, false, null, false, null, false, null, null, true));
 
         assertThat(archivedResult.archivedAt()).isEqualTo(Instant.parse("2026-11-20T00:00:00Z"));
         verify(pbiRepository, never()).save(any());
 
         assertThatThrownBy(() -> handler.handle(new UpdatePbiCommand(
-                pbi.getId(), true, "New Title", false, null, false, null, false, null,
+                pbi.getId(), true, "New Title", false, null, false, null,
                 false, null, false, null, false, null, false, null, null, null)))
                 .isInstanceOf(PbiNotFoundException.class);
     }
