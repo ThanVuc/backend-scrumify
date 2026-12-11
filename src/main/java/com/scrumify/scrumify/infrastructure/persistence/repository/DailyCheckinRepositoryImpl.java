@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import com.scrumify.scrumify.application.scrum.repository.DailyCheckinRepository;
+import com.scrumify.scrumify.application.dailycheckin.repository.DailyCheckinRepository;
 import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckin;
 import com.scrumify.scrumify.infrastructure.persistence.jpa.JpaDailyCheckinRepository;
 
@@ -24,12 +24,16 @@ public class DailyCheckinRepositoryImpl implements DailyCheckinRepository {
     }
 
     @Override
-    public Optional<DailyCheckin> findByUserIdAndCheckinDate(UUID userId, LocalDate checkinDate) {
-        return jpaDailyCheckinRepository.findByUserIdAndCheckinDate(userId, checkinDate);
+    public Optional<DailyCheckin> findByUserIdAndSprintIdAndCheckinDate(
+            UUID userId, UUID sprintId, LocalDate checkinDate) {
+        return jpaDailyCheckinRepository.findByUserIdAndSprintIdAndCheckinDate(
+                userId, sprintId, checkinDate);
     }
 
     @Override
-    public boolean existsByUserIdAndCheckinDate(UUID userId, LocalDate checkinDate) {
-        return jpaDailyCheckinRepository.existsByUserIdAndCheckinDate(userId, checkinDate);
+    public boolean existsByUserIdAndSprintIdAndCheckinDate(
+            UUID userId, UUID sprintId, LocalDate checkinDate) {
+        return jpaDailyCheckinRepository.existsByUserIdAndSprintIdAndCheckinDate(
+                userId, sprintId, checkinDate);
     }
 }

@@ -161,4 +161,12 @@ public interface JpaPbiRepository extends JpaRepository<Pbi, UUID> {
             where p.sprint.id in :sprintIds and p.archivedAt is null
             """)
     List<Pbi> findActiveBySprintIdIn(@Param("sprintIds") Collection<UUID> sprintIds);
+
+    @Query("""
+            select p from Pbi p
+            left join fetch p.sprint
+            where p.backlog.project.id = :projectId and p.archivedAt is null
+            order by p.createdAt asc
+            """)
+    List<Pbi> findActiveByProjectIdWithSprint(@Param("projectId") UUID projectId);
 }

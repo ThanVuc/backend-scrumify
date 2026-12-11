@@ -37,6 +37,21 @@ public interface JpaWorklogRepository extends JpaRepository<Worklog, UUID> {
             @Param("logDate") LocalDate logDate);
 
     @Query("""
+            select w from Worklog w
+            join fetch w.task t
+            join t.pbi p
+            where w.assignee.id = :assigneeId
+              and w.logDate = :logDate
+              and t.archivedAt is null
+              and p.archivedAt is null
+              and p.sprint.id = :sprintId
+            """)
+    List<Worklog> findByAssigneeIdAndSprintIdAndLogDate(
+            @Param("assigneeId") UUID assigneeId,
+            @Param("sprintId") UUID sprintId,
+            @Param("logDate") LocalDate logDate);
+
+    @Query("""
             select w.task.id, coalesce(sum(w.timeHours), 0)
             from Worklog w
             where w.task.id in :taskIds

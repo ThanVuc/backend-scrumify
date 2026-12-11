@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -50,5 +51,15 @@ public class SprintRepositoryImpl implements SprintRepository {
         boolean hasSearch = search != null && !search.isBlank();
         String searchPattern = hasSearch ? "%" + search.trim().toLowerCase(Locale.ROOT) + "%" : "";
         return jpaSprintRepository.findByProjectIdWithFilters(projectId, pbiId, epicId, hasSearch, searchPattern);
+    }
+
+    @Override
+    public boolean existsByProjectIdAndStatusIn(UUID projectId, Collection<SprintStatus> statuses) {
+        return jpaSprintRepository.existsByProjectIdAndStatusIn(projectId, statuses);
+    }
+
+    @Override
+    public List<Sprint> findByProjectIdAndStatusIn(UUID projectId, Collection<SprintStatus> statuses) {
+        return jpaSprintRepository.findByProjectIdAndStatusInOrderByCreatedAtAsc(projectId, statuses);
     }
 }

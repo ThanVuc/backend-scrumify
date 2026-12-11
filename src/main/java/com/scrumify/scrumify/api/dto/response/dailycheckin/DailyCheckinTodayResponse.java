@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record DailyCheckinTodayResponse(
         boolean required,
+        UUID sprintId,
         LocalDate checkinDate,
         LocalDate targetDate,
         String scenario,

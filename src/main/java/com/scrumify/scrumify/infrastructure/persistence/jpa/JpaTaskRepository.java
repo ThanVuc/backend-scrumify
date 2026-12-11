@@ -2,6 +2,7 @@ package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -243,4 +244,52 @@ public interface JpaTaskRepository extends JpaRepository<Task, UUID> {
               and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
             """)
     List<Task> findActiveAssignedToUser(@Param("userId") UUID userId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            join p.sprint s
+            join fetch p.backlog b
+            join fetch b.project pr
+            join Member m on m.project = pr and m.user.id = :userId
+            where t.assignee.id = :userId
+              and t.archivedAt is null
+              and p.archivedAt is null
+              and s.id = :sprintId
+              and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
+            """)
+    List<Task> findActiveAssignedToUserInSprint(
+            @Param("userId") UUID userId,
+            @Param("sprintId") UUID sprintId);
+
+    @Query("""
+            select count(t) > 0 from Task t
+            join t.pbi p
+            where p.backlog.project.id = :projectId
+              and t.archivedAt is null
+              and p.archivedAt is null
+            """)
+    boolean existsActiveByProjectId(@Param("projectId") UUID projectId);
+
+    @Query("""
+            select distinct t.pbi.id from Task t
+            join t.pbi p
+            where p.backlog.project.id = :projectId
+              and t.archivedAt is null
+              and p.archivedAt is null
+            """)
+    Set<UUID> findPbiIdsWithActiveTasksByProjectId(@Param("projectId") UUID projectId);
+
+    @Query("""
+            select t from Task t
+            join fetch t.pbi p
+            join fetch p.sprint s
+            left join fetch t.assignee
+            where p.backlog.project.id = :projectId
+              and t.archivedAt is null
+              and p.archivedAt is null
+              and s.status = com.scrumify.scrumify.domain.entity.sprint.SprintStatus.ACTIVE
+            order by t.createdAt asc
+            """)
+    List<Task> findActiveInActiveSprintByProjectId(@Param("projectId") UUID projectId);
 }

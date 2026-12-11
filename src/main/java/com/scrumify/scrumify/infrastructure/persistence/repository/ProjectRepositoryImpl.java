@@ -24,6 +24,11 @@ public class ProjectRepositoryImpl implements ProjectRepository {
     }
 
     @Override
+    public Optional<Project> findById(UUID projectId) {
+        return jpaProjectRepository.findById(projectId);
+    }
+
+    @Override
     public List<Project> findAllByUserId(UUID userId) {
         return jpaProjectRepository.findAllByMemberUserId(userId);
     }

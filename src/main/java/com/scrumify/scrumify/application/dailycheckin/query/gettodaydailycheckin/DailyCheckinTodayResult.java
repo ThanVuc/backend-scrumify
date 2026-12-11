@@ -1,14 +1,15 @@
-package com.scrumify.scrumify.application.scrum.query.gettodaydailycheckin;
+package com.scrumify.scrumify.application.dailycheckin.query.gettodaydailycheckin;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import com.scrumify.scrumify.application.scrum.command.completedailycheckin.DailyCheckinResult;
+import com.scrumify.scrumify.application.dailycheckin.command.completedailycheckin.DailyCheckinResult;
 
 public record DailyCheckinTodayResult(
         boolean required,
+        UUID sprintId,
         LocalDate checkinDate,
         LocalDate targetDate,
         String scenario,

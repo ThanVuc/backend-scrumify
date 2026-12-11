@@ -3,6 +3,7 @@ package com.scrumify.scrumify.infrastructure.persistence.repository;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
@@ -119,5 +120,25 @@ public class TaskRepositoryImpl implements TaskRepository {
     @Override
     public List<Task> findActiveAssignedToUser(UUID userId) {
         return jpaTaskRepository.findActiveAssignedToUser(userId);
+    }
+
+    @Override
+    public List<Task> findActiveAssignedToUserInSprint(UUID userId, UUID sprintId) {
+        return jpaTaskRepository.findActiveAssignedToUserInSprint(userId, sprintId);
+    }
+
+    @Override
+    public boolean existsActiveByProjectId(UUID projectId) {
+        return jpaTaskRepository.existsActiveByProjectId(projectId);
+    }
+
+    @Override
+    public Set<UUID> findPbiIdsWithActiveTasksByProjectId(UUID projectId) {
+        return jpaTaskRepository.findPbiIdsWithActiveTasksByProjectId(projectId);
+    }
+
+    @Override
+    public List<Task> findActiveInActiveSprintByProjectId(UUID projectId) {
+        return jpaTaskRepository.findActiveInActiveSprintByProjectId(projectId);
     }
 }

@@ -1,4 +1,4 @@
-package com.scrumify.scrumify.application.scrum.command.completedailycheckin;
+package com.scrumify.scrumify.application.dailycheckin.command.completedailycheckin;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +9,8 @@ import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
 public record CompleteDailyCheckinCommand(
+        UUID projectId,
+        UUID sprintId,
         List<TaskUpdateItem> taskUpdates,
         NoWorklogReason noWorklogReason,
         String customReason) {

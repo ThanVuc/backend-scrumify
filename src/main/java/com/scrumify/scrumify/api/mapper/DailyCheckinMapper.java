@@ -1,13 +1,15 @@
 package com.scrumify.scrumify.api.mapper;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.scrumify.scrumify.api.dto.request.dailycheckin.CompleteDailyCheckinRequest;
 import com.scrumify.scrumify.api.dto.response.dailycheckin.DailyCheckinResponse;
 import com.scrumify.scrumify.api.dto.response.dailycheckin.DailyCheckinTodayResponse;
-import com.scrumify.scrumify.application.scrum.command.completedailycheckin.CompleteDailyCheckinCommand;
-import com.scrumify.scrumify.application.scrum.command.completedailycheckin.DailyCheckinResult;
-import com.scrumify.scrumify.application.scrum.query.gettodaydailycheckin.DailyCheckinTodayResult;
+import com.scrumify.scrumify.application.dailycheckin.command.completedailycheckin.CompleteDailyCheckinCommand;
+import com.scrumify.scrumify.application.dailycheckin.command.completedailycheckin.DailyCheckinResult;
+import com.scrumify.scrumify.application.dailycheckin.query.gettodaydailycheckin.DailyCheckinTodayResult;
+import com.scrumify.scrumify.application.dailycheckin.query.gettodaydailycheckin.GetTodayDailyCheckinQuery;
 import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 
@@ -16,9 +18,14 @@ public final class DailyCheckinMapper {
         throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
     }
 
-    public static CompleteDailyCheckinCommand toCompleteCommand(CompleteDailyCheckinRequest request) {
+    public static GetTodayDailyCheckinQuery toTodayQuery(UUID projectId, UUID sprintId) {
+        return new GetTodayDailyCheckinQuery(projectId, sprintId);
+    }
+
+    public static CompleteDailyCheckinCommand toCompleteCommand(
+            UUID projectId, UUID sprintId, CompleteDailyCheckinRequest request) {
         if (request == null) {
-            return new CompleteDailyCheckinCommand(List.of(), null, null);
+            return new CompleteDailyCheckinCommand(projectId, sprintId, List.of(), null, null);
         }
         List<CompleteDailyCheckinCommand.TaskUpdateItem> items = request.taskUpdates() == null
                 ? List.of()
@@ -33,7 +40,7 @@ public final class DailyCheckinMapper {
         NoWorklogReason reason = request.noWorklogReason() == null
                 ? null
                 : NoWorklogReason.valueOf(request.noWorklogReason());
-        return new CompleteDailyCheckinCommand(items, reason, request.customReason());
+        return new CompleteDailyCheckinCommand(projectId, sprintId, items, reason, request.customReason());
     }
 
     public static DailyCheckinResponse toResponse(DailyCheckinResult result) {
@@ -43,6 +50,7 @@ public final class DailyCheckinMapper {
         return new DailyCheckinResponse(
                 result.id(),
                 result.userId(),
+                result.sprintId(),
                 result.checkinDate(),
                 result.targetDate(),
                 result.status(),
@@ -70,6 +78,7 @@ public final class DailyCheckinMapper {
                 .toList();
         return new DailyCheckinTodayResponse(
                 result.required(),
+                result.sprintId(),
                 result.checkinDate(),
                 result.targetDate(),
                 result.scenario(),

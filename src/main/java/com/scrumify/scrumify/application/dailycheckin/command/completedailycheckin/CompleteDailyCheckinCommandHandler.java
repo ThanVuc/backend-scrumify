@@ -1,4 +1,4 @@
-package com.scrumify.scrumify.application.scrum.command.completedailycheckin;
+package com.scrumify.scrumify.application.dailycheckin.command.completedailycheckin;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -13,13 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
-import com.scrumify.scrumify.application.scrum.repository.DailyCheckinRepository;
-import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
+import com.scrumify.scrumify.application.dailycheckin.repository.DailyCheckinRepository;
+import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
+import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckin;
 import com.scrumify.scrumify.domain.entity.dailycheckin.DailyCheckinStatus;
 import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
+import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.Task;
 import com.scrumify.scrumify.domain.entity.user.User;
@@ -28,6 +30,8 @@ import com.scrumify.scrumify.domain.exception.DailyCheckinAlreadyCompletedExcept
 import com.scrumify.scrumify.domain.exception.DailyCheckinReasonRequiredException;
 import com.scrumify.scrumify.domain.exception.DailyCheckinTaskForbiddenException;
 import com.scrumify.scrumify.domain.exception.FieldValidationException;
+import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
+import com.scrumify.scrumify.domain.exception.SprintNotFoundException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
@@ -35,9 +39,10 @@ import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 public class CompleteDailyCheckinCommandHandler {
     private final CurrentUserService currentUserService;
     private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
+    private final SprintRepository sprintRepository;
     private final DailyCheckinRepository dailyCheckinRepository;
     private final TaskRepository taskRepository;
-    private final MemberRepository memberRepository;
     private final WorklogRepository worklogRepository;
     private final Clock clock;
 
@@ -45,27 +50,30 @@ public class CompleteDailyCheckinCommandHandler {
     public CompleteDailyCheckinCommandHandler(
             CurrentUserService currentUserService,
             UserRepository userRepository,
+            ProjectRepository projectRepository,
+            SprintRepository sprintRepository,
             DailyCheckinRepository dailyCheckinRepository,
             TaskRepository taskRepository,
-            MemberRepository memberRepository,
             WorklogRepository worklogRepository) {
-        this(currentUserService, userRepository, dailyCheckinRepository, taskRepository,
-                memberRepository, worklogRepository, Clock.systemUTC());
+        this(currentUserService, userRepository, projectRepository, sprintRepository,
+                dailyCheckinRepository, taskRepository, worklogRepository, Clock.systemUTC());
     }
 
-    CompleteDailyCheckinCommandHandler(
+    public CompleteDailyCheckinCommandHandler(
             CurrentUserService currentUserService,
             UserRepository userRepository,
+            ProjectRepository projectRepository,
+            SprintRepository sprintRepository,
             DailyCheckinRepository dailyCheckinRepository,
             TaskRepository taskRepository,
-            MemberRepository memberRepository,
             WorklogRepository worklogRepository,
             Clock clock) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
+        this.sprintRepository = sprintRepository;
         this.dailyCheckinRepository = dailyCheckinRepository;
         this.taskRepository = taskRepository;
-        this.memberRepository = memberRepository;
         this.worklogRepository = worklogRepository;
         this.clock = clock;
     }
@@ -81,14 +89,22 @@ public class CompleteDailyCheckinCommandHandler {
         User user = userRepository.findById(userId)
                 .orElseThrow(UserNotFoundException::new);
 
+        UUID projectId = command.projectId();
+        UUID sprintId = command.sprintId();
+        projectRepository.findDetailByIdAndUserId(projectId, userId)
+                .orElseThrow(ProjectNotFoundException::new);
+        Sprint sprint = sprintRepository.findByIdAndProjectId(sprintId, projectId)
+                .orElseThrow(SprintNotFoundException::new);
+
         LocalDate checkinDate = LocalDate.now(clock);
         LocalDate targetDate = checkinDate.minusDays(1);
 
-        if (dailyCheckinRepository.existsByUserIdAndCheckinDate(userId, checkinDate)) {
+        if (dailyCheckinRepository.existsByUserIdAndSprintIdAndCheckinDate(userId, sprintId, checkinDate)) {
             throw new DailyCheckinAlreadyCompletedException();
         }
 
-        BigDecimal existingTargetDateHours = worklogRepository.findByAssigneeIdAndLogDate(userId, targetDate)
+        BigDecimal existingTargetDateHours = worklogRepository
+                .findByAssigneeIdAndSprintIdAndLogDate(userId, sprintId, targetDate)
                 .stream()
                 .map(w -> w.getTimeHours() == null ? BigDecimal.ZERO : w.getTimeHours())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -105,14 +121,12 @@ public class CompleteDailyCheckinCommandHandler {
                         .orElseThrow(TaskNotFoundException::new);
                 if (task.getPbi().getArchivedAt() != null
                         || task.getPbi().getSprint() == null
+                        || !task.getPbi().getSprint().getId().equals(sprintId)
                         || task.getPbi().getSprint().getStatus() != SprintStatus.ACTIVE) {
                     throw new TaskNotFoundException();
                 }
 
-                UUID projectId = task.getPbi().getBacklog().getProject().getId();
-                if (task.getAssignee() == null
-                        || !task.getAssignee().getId().equals(userId)
-                        || !memberRepository.existsByProjectIdAndUserId(projectId, userId)) {
+                if (task.getAssignee() == null || !task.getAssignee().getId().equals(userId)) {
                     throw new DailyCheckinTaskForbiddenException();
                 }
 
@@ -140,7 +154,7 @@ public class CompleteDailyCheckinCommandHandler {
         }
 
         BigDecimal totalLoggedHours = existingTargetDateHours.add(newlyLoggedTargetDateHours);
-        int assignedTasksCount = taskRepository.findActiveAssignedToUser(userId).size();
+        int assignedTasksCount = taskRepository.findActiveAssignedToUserInSprint(userId, sprintId).size();
 
         DailyCheckinStatus status;
         NoWorklogReason reason = null;
@@ -167,6 +181,7 @@ public class CompleteDailyCheckinCommandHandler {
 
         DailyCheckin checkin = new DailyCheckin();
         checkin.setUser(user);
+        checkin.setSprint(sprint);
         checkin.setCheckinDate(checkinDate);
         checkin.setTargetDate(targetDate);
         checkin.setStatus(status);

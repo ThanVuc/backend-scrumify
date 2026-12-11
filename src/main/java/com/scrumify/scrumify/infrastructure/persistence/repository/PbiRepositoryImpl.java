@@ -116,4 +116,9 @@ public class PbiRepositoryImpl implements PbiRepository {
     public List<Pbi> findActiveBySprintIdIn(Collection<UUID> sprintIds) {
         return jpaPbiRepository.findActiveBySprintIdIn(sprintIds);
     }
+
+    @Override
+    public List<Pbi> findActiveByProjectIdWithSprint(UUID projectId) {
+        return jpaPbiRepository.findActiveByProjectIdWithSprint(projectId);
+    }
 }

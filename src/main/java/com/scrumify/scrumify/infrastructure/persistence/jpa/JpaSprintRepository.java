@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.infrastructure.persistence.jpa;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,4 +49,9 @@ public interface JpaSprintRepository extends JpaRepository<Sprint, UUID> {
             @Param("epicId") UUID epicId,
             @Param("hasSearch") boolean hasSearch,
             @Param("searchPattern") String searchPattern);
+
+    boolean existsByProjectIdAndStatusIn(UUID projectId, Collection<SprintStatus> statuses);
+
+    List<Sprint> findByProjectIdAndStatusInOrderByCreatedAtAsc(
+            UUID projectId, Collection<SprintStatus> statuses);
 }

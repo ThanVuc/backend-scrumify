@@ -44,6 +44,12 @@ public class WorklogRepositoryImpl implements WorklogRepository {
     }
 
     @Override
+    public List<Worklog> findByAssigneeIdAndSprintIdAndLogDate(
+            UUID assigneeId, UUID sprintId, LocalDate logDate) {
+        return jpaWorklogRepository.findByAssigneeIdAndSprintIdAndLogDate(assigneeId, sprintId, logDate);
+    }
+
+    @Override
     public Map<UUID, BigDecimal> sumTimeHoursByTaskIdIn(Collection<UUID> taskIds) {
         if (taskIds == null || taskIds.isEmpty()) {
             return Map.of();

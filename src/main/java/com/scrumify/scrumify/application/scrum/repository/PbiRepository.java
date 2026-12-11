@@ -32,4 +32,5 @@ public interface PbiRepository {
     List<Pbi> findActiveByIdInAndProjectId(Collection<UUID> pbiIds, UUID projectId);
     List<Pbi> findActiveBySprintId(UUID sprintId);
     List<Pbi> findActiveBySprintIdIn(Collection<UUID> sprintIds);
+    List<Pbi> findActiveByProjectIdWithSprint(UUID projectId);
 }

@@ -15,6 +15,7 @@ public interface WorklogRepository {
     Optional<Worklog> findById(UUID worklogId);
     List<Worklog> findByTaskIdOrderByCreatedAtDesc(UUID taskId);
     List<Worklog> findByAssigneeIdAndLogDate(UUID assigneeId, LocalDate logDate);
+    List<Worklog> findByAssigneeIdAndSprintIdAndLogDate(UUID assigneeId, UUID sprintId, LocalDate logDate);
     Map<UUID, BigDecimal> sumTimeHoursByTaskIdIn(Collection<UUID> taskIds);
     void delete(Worklog worklog);
 }
