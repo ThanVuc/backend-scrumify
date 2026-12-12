@@ -18,7 +18,9 @@ public record PbiResponse(
         UserSummary createdBy,
         Instant createdAt,
         Instant updatedAt,
-        Instant archivedAt) {
+        Instant archivedAt,
+        boolean isLocked,
+        Instant lockedAt) {
 
     public record EpicSummary(UUID id, String name) {
     }

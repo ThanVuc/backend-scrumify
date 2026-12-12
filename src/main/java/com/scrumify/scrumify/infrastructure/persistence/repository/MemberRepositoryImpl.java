@@ -2,6 +2,7 @@ package com.scrumify.scrumify.infrastructure.persistence.repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,5 +43,15 @@ public class MemberRepositoryImpl implements MemberRepository {
     @Override
     public boolean existsByProjectIdAndUserId(UUID projectId, UUID userId) {
         return jpaMemberRepository.existsByProjectIdAndUserId(projectId, userId);
+    }
+
+    @Override
+    public Optional<Member> findByProjectIdAndUserId(UUID projectId, UUID userId) {
+        return jpaMemberRepository.findByProjectIdAndUserId(projectId, userId);
+    }
+
+    @Override
+    public long countByProjectId(UUID projectId) {
+        return jpaMemberRepository.countByProjectId(projectId);
     }
 }

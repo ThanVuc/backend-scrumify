@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
+import com.scrumify.scrumify.application.retrospective.repository.RetrospectiveSubmissionRepository;
+import com.scrumify.scrumify.application.retrospective.repository.SprintRetrospectiveRepository;
 import com.scrumify.scrumify.application.scrum.command.addpbitosprint.AddPbiToSprintCommand;
 import com.scrumify.scrumify.application.scrum.command.addpbitosprint.AddPbiToSprintCommandHandler;
 import com.scrumify.scrumify.application.scrum.command.addpbitosprint.AddPbiToSprintResult;
@@ -33,6 +35,7 @@ import com.scrumify.scrumify.application.scrum.query.detailsprint.DetailSprintQu
 import com.scrumify.scrumify.application.scrum.query.listsprint.ListSprintQuery;
 import com.scrumify.scrumify.application.scrum.query.listsprint.ListSprintQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listsprint.SprintListResult;
+import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
@@ -42,6 +45,7 @@ import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.project.Project;
+import com.scrumify.scrumify.domain.entity.retrospective.SprintRetrospective;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
@@ -50,6 +54,7 @@ import com.scrumify.scrumify.domain.entity.user.UserRole;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
 import com.scrumify.scrumify.domain.exception.InvalidSprintDateRangeException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
+import com.scrumify.scrumify.domain.exception.RetrospectiveInvalidStateException;
 import com.scrumify.scrumify.domain.exception.SprintActiveAlreadyExistsException;
 import com.scrumify.scrumify.domain.exception.SprintCompletedException;
 import com.scrumify.scrumify.domain.exception.SprintDateModificationNotAllowedException;
@@ -263,8 +268,12 @@ class SprintHandlersTests {
 
     @Test
     void updateSprintStatus_handlesStartConflictAndCompletePartitioning() {
+        var memberRepository = mock(MemberRepository.class);
+        var retrospectiveRepository = mock(SprintRetrospectiveRepository.class);
+        var submissionRepository = mock(RetrospectiveSubmissionRepository.class);
         var handler = new UpdateSprintStatusCommandHandler(
-                currentUserService, projectRepository, sprintRepository, pbiRepository);
+                currentUserService, projectRepository, sprintRepository, pbiRepository,
+                memberRepository, retrospectiveRepository, submissionRepository);
 
         Sprint planned = buildSprint("SCRUM-20", "Sprint 1", SprintStatus.PLANNED);
         when(sprintRepository.findByIdAndProjectIdWithCreator(planned.getId(), project.getId()))
@@ -286,6 +295,20 @@ class SprintHandlersTests {
                 new UpdateSprintStatusCommand(project.getId(), planned.getId(), SprintStatusAction.START)))
                 .isInstanceOf(SprintInvalidStatusTransitionException.class);
 
+        // Blocked when not all members submitted retrospective reflections
+        when(memberRepository.countByProjectId(project.getId())).thenReturn(2L);
+        var retro = new SprintRetrospective();
+        retro.setProject(project);
+        retro.setSprint(planned);
+        when(retrospectiveRepository.findBySprintId(planned.getId())).thenReturn(Optional.of(retro));
+        when(submissionRepository.countByRetrospectiveId(retro.getId())).thenReturn(1L);
+        assertThatThrownBy(() -> handler.handle(
+                new UpdateSprintStatusCommand(project.getId(), planned.getId(), SprintStatusAction.COMPLETE)))
+                .isInstanceOf(RetrospectiveInvalidStateException.class);
+
+        // Allowed once all members submitted
+        when(submissionRepository.countByRetrospectiveId(retro.getId())).thenReturn(2L);
+
         Pbi donePbi = buildPbi("SCRUM-1", PbiStatus.DONE, 5, planned);
         Pbi todoPbi = buildPbi("SCRUM-2", PbiStatus.TODO, 3, planned);
         when(pbiRepository.findActiveBySprintId(planned.getId())).thenReturn(List.of(donePbi, todoPbi));
@@ -296,10 +319,13 @@ class SprintHandlersTests {
         assertThat(completed.sprint().completedAt()).isNotNull();
         assertThat(completed.donePbis()).hasSize(1);
         assertThat(completed.donePbis().get(0).code()).isEqualTo("SCRUM-1");
+        assertThat(completed.donePbis().get(0).isLocked()).isTrue();
+        assertThat(completed.donePbis().get(0).lockedAt()).isNotNull();
         assertThat(completed.unfinishedPbis()).hasSize(1);
         assertThat(completed.unfinishedPbis().get(0).sprint()).isNull();
+        assertThat(completed.unfinishedPbis().get(0).isLocked()).isFalse();
         assertThat(todoPbi.getSprint()).isNull();
-        verify(pbiRepository).saveAll(List.of(todoPbi));
+        verify(pbiRepository).saveAll(List.of(donePbi, todoPbi));
         verify(sprintPbiRepository, never()).deleteAll(any());
     }
 

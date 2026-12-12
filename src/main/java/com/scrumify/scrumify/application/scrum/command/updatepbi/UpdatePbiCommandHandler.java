@@ -1,20 +1,33 @@
 package com.scrumify.scrumify.application.scrum.command.updatepbi;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.application.scrum.repository.EpicRepository;
+import com.scrumify.scrumify.application.scrum.repository.PbiLinkRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
+import com.scrumify.scrumify.domain.entity.pbi.Pbi;
+import com.scrumify.scrumify.domain.entity.pbi.PbiLink;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
+import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.exception.EpicNotFoundException;
+import com.scrumify.scrumify.domain.exception.FieldValidationException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.SprintCompletedException;
 import com.scrumify.scrumify.domain.exception.SprintNotFoundException;
@@ -28,6 +41,8 @@ public class UpdatePbiCommandHandler {
     private final EpicRepository epicRepository;
     private final SprintRepository sprintRepository;
     private final SprintPbiRepository sprintPbiRepository;
+    private final PbiLinkRepository pbiLinkRepository;
+    private final UserRepository userRepository;
 
     public UpdatePbiCommandHandler(
             CurrentUserService currentUserService,
@@ -35,13 +50,17 @@ public class UpdatePbiCommandHandler {
             ProjectRepository projectRepository,
             EpicRepository epicRepository,
             SprintRepository sprintRepository,
-            SprintPbiRepository sprintPbiRepository) {
+            SprintPbiRepository sprintPbiRepository,
+            PbiLinkRepository pbiLinkRepository,
+            UserRepository userRepository) {
         this.currentUserService = currentUserService;
         this.pbiRepository = pbiRepository;
         this.projectRepository = projectRepository;
         this.epicRepository = epicRepository;
         this.sprintRepository = sprintRepository;
         this.sprintPbiRepository = sprintPbiRepository;
+        this.pbiLinkRepository = pbiLinkRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -57,6 +76,10 @@ public class UpdatePbiCommandHandler {
         var projectId = pbi.getBacklog().getProject().getId();
         projectRepository.findDetailByIdAndUserId(projectId, claim.id())
                 .orElseThrow(PbiNotFoundException::new);
+
+        if (pbi.isLocked()) {
+            throw new PbiLockedException();
+        }
 
         if (Boolean.TRUE.equals(command.archived())) {
             if (pbi.getArchivedAt() == null) {
@@ -101,6 +124,10 @@ public class UpdatePbiCommandHandler {
             }
         }
 
+        if (command.linkedPbiIdsPresent()) {
+            replaceOutgoingLinks(pbi, projectId, claim.id(), command.linkedPbiIds());
+        }
+
         if (command.titlePresent()) {
             pbi.setTitle(command.title().trim());
         }
@@ -123,5 +150,59 @@ public class UpdatePbiCommandHandler {
         pbi.touchUpdatedAt();
         var savedPbi = pbiRepository.save(pbi);
         return PbiResult.from(savedPbi, savedPbi.getSprint());
+    }
+
+    private void replaceOutgoingLinks(
+            Pbi sourcePbi,
+            UUID projectId,
+            UUID currentUserId,
+            List<UUID> requestedTargetIds) {
+        Set<UUID> uniqueTargetIds = requestedTargetIds == null
+                ? Set.of()
+                : new LinkedHashSet<>(requestedTargetIds);
+
+        if (uniqueTargetIds.contains(sourcePbi.getId())) {
+            throw new FieldValidationException("linkedPbiIds", "PBI cannot be linked to itself");
+        }
+
+        Map<UUID, Pbi> targetsById = Map.of();
+        if (!uniqueTargetIds.isEmpty()) {
+            List<Pbi> foundTargets = pbiRepository.findActiveByIdInAndProjectId(uniqueTargetIds, projectId);
+            if (foundTargets.size() != uniqueTargetIds.size()) {
+                throw new PbiNotFoundException();
+            }
+            targetsById = foundTargets.stream()
+                    .collect(Collectors.toMap(Pbi::getId, p -> p));
+        }
+
+        List<PbiLink> existingLinks = pbiLinkRepository.findBySourcePbiId(sourcePbi.getId());
+        List<PbiLink> toDelete = existingLinks.stream()
+                .filter(link -> !uniqueTargetIds.contains(link.getTargetPbi().getId()))
+                .toList();
+        if (!toDelete.isEmpty()) {
+            pbiLinkRepository.deleteAll(toDelete);
+        }
+
+        Set<UUID> alreadyLinkedIds = existingLinks.stream()
+                .map(link -> link.getTargetPbi().getId())
+                .collect(Collectors.toSet());
+
+        List<UUID> idsToAdd = uniqueTargetIds.stream()
+                .filter(id -> !alreadyLinkedIds.contains(id))
+                .toList();
+
+        if (!idsToAdd.isEmpty()) {
+            User currentUser = userRepository.findById(currentUserId)
+                    .orElseThrow(UserNotFoundException::new);
+            List<PbiLink> newLinks = new java.util.ArrayList<>();
+            for (UUID targetId : idsToAdd) {
+                PbiLink link = new PbiLink();
+                link.setSourcePbi(sourcePbi);
+                link.setTargetPbi(targetsById.get(targetId));
+                link.setCreatedBy(currentUser);
+                newLinks.add(link);
+            }
+            pbiLinkRepository.saveAll(newLinks);
+        }
     }
 }

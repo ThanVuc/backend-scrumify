@@ -28,9 +28,11 @@ import com.scrumify.scrumify.application.scrum.command.createpbi.CreatePbiComman
 import com.scrumify.scrumify.application.scrum.command.updatepbi.UpdatePbiCommandHandler;
 import com.scrumify.scrumify.application.scrum.query.detailpbi.DetailPbiQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.detailpbi.PbiDetailResult;
+import com.scrumify.scrumify.application.scrum.query.detailpbi.PbiLinkItemResult;
 import com.scrumify.scrumify.application.scrum.query.listpbi.BacklogResult;
 import com.scrumify.scrumify.application.scrum.query.listpbi.ListPbiQueryHandler;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 
 class PbiControllerTests {
 
@@ -121,7 +123,7 @@ class PbiControllerTests {
         when(createPbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-1", backlogId, null, null, null,
                 "Add board", null, "TODO", "MEDIUM", 5,
-                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null, false, null));
 
         mockMvc.perform(post("/api/v1/projects/{projectId}/pbis", projectId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -158,15 +160,28 @@ class PbiControllerTests {
         PbiResult pbiResult = new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
                 "Detail", null, "INPROGRESS", "HIGH", 3,
-                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
-        when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(pbiResult, List.of(), List.of()));
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null, false, null);
+        UUID linkedId = UUID.randomUUID();
+        when(detailPbiQueryHandler.handle(any())).thenReturn(new PbiDetailResult(
+                pbiResult,
+                List.of(),
+                List.of(),
+                List.of(new PbiLinkItemResult(
+                        UUID.randomUUID(),
+                        "OUTGOING",
+                        new PbiLinkItemResult.LinkedPbiSummaryResult(
+                                linkedId, "SCRUM-1", "Old PBI", "DONE", true),
+                        now))));
 
         mockMvc.perform(get("/api/v1/pbis/{pbiId}", pbiId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pbi.id").value(pbiId.toString()))
+                .andExpect(jsonPath("$.pbi.isLocked").value(false))
                 .andExpect(jsonPath("$.pbi.createdBy.id").value(userId.toString()))
                 .andExpect(jsonPath("$.tasks").isArray())
-                .andExpect(jsonPath("$.comments").isArray());
+                .andExpect(jsonPath("$.comments").isArray())
+                .andExpect(jsonPath("$.linkedPbis[0].direction").value("OUTGOING"))
+                .andExpect(jsonPath("$.linkedPbis[0].pbi.isLocked").value(true));
     }
 
     @Test
@@ -179,15 +194,28 @@ class PbiControllerTests {
         when(updatePbiCommandHandler.handle(any())).thenReturn(new PbiResult(
                 pbiId, "SCRUM-2", backlogId, null, null, null,
                 "Detail", null, "DONE", "HIGH", 3,
-                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null));
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null, false, null));
 
+        UUID targetId = UUID.randomUUID();
         mockMvc.perform(patch("/api/v1/pbis/{pbiId}", pbiId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"epicId":null,"status":"DONE"}
-                                """))
+                                {"epicId":null,"status":"DONE","linkedPbiIds":["%s"]}
+                                """.formatted(targetId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"));
+
+        verify(updatePbiCommandHandler).handle(argThat(cmd ->
+                cmd.linkedPbiIdsPresent() && cmd.linkedPbiIds().equals(List.of(targetId))));
+
+        when(updatePbiCommandHandler.handle(any())).thenThrow(new PbiLockedException());
+        mockMvc.perform(patch("/api/v1/pbis/{pbiId}", pbiId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Blocked"}
+                                """))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("scrum.pbi.locked"));
 
         verify(updatePbiCommandHandler).handle(argThat(cmd ->
                 cmd.epicIdPresent()

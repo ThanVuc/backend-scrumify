@@ -7,6 +7,7 @@ import com.scrumify.scrumify.api.dto.request.pbi.UpdatePbiRequest;
 import com.scrumify.scrumify.api.dto.response.common.PaginationMeta;
 import com.scrumify.scrumify.api.dto.response.pbi.BacklogResponse;
 import com.scrumify.scrumify.api.dto.response.pbi.PbiDetailResponse;
+import com.scrumify.scrumify.api.dto.response.pbi.PbiLinkItemResponse;
 import com.scrumify.scrumify.api.dto.response.pbi.PbiResponse;
 import com.scrumify.scrumify.api.dto.response.pbi.TaskResponse;
 import com.scrumify.scrumify.application.scrum.command.createpbi.CreatePbiCommand;
@@ -76,6 +77,8 @@ public final class PbiMapper {
                         : null,
                 request.isSprintIdPresent(),
                 request.getSprintId(),
+                request.isLinkedPbiIdsPresent(),
+                request.getLinkedPbiIds(),
                 request.getMoveToTop(),
                 request.getArchived());
     }
@@ -95,7 +98,19 @@ public final class PbiMapper {
         var comments = result.comments().stream()
                 .map(CommentMapper::toCommentResponse)
                 .toList();
-        return new PbiDetailResponse(toPbiResponse(result.pbi()), tasks, comments);
+        var linkedPbis = result.linkedPbis().stream()
+                .map(link -> new PbiLinkItemResponse(
+                        link.id(),
+                        link.direction(),
+                        new PbiLinkItemResponse.LinkedPbiSummary(
+                                link.pbi().id(),
+                                link.pbi().code(),
+                                link.pbi().title(),
+                                link.pbi().status(),
+                                link.pbi().isLocked()),
+                        link.createdAt()))
+                .toList();
+        return new PbiDetailResponse(toPbiResponse(result.pbi()), tasks, comments, linkedPbis);
     }
 
     public static PbiResponse toPbiResponse(PbiResult result) {
@@ -121,7 +136,9 @@ public final class PbiMapper {
                 createdBy,
                 result.createdAt(),
                 result.updatedAt(),
-                result.archivedAt());
+                result.archivedAt(),
+                result.isLocked(),
+                result.lockedAt());
     }
 
     public static TaskResponse toTaskResponse(TaskItemResult task) {

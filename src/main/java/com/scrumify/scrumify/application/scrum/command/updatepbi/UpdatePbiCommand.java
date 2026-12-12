@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.application.scrum.command.updatepbi;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
@@ -21,6 +22,8 @@ public record UpdatePbiCommand(
         PbiStatus status,
         boolean sprintIdPresent,
         UUID sprintId,
+        boolean linkedPbiIdsPresent,
+        List<UUID> linkedPbiIds,
         Boolean moveToTop,
         Boolean archived) {
 }

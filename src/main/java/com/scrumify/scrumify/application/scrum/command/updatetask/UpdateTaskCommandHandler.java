@@ -24,6 +24,7 @@ import com.scrumify.scrumify.domain.entity.user.UserStatus;
 import com.scrumify.scrumify.domain.exception.FieldValidationException;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
 import com.scrumify.scrumify.domain.exception.InvalidTaskReorderException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
@@ -73,6 +74,9 @@ public class UpdateTaskCommandHandler {
 
         if (!task.getPbi().getBacklog().getProject().getId().equals(command.projectId())) {
             throw new TaskNotFoundException();
+        }
+        if (task.getPbi().isLocked()) {
+            throw new PbiLockedException();
         }
 
         if (Boolean.TRUE.equals(command.archived())) {

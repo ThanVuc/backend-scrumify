@@ -18,6 +18,7 @@ import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.SprintCompletedException;
@@ -74,12 +75,24 @@ public class AddPbiToSprintCommandHandler {
         }
 
         for (Pbi pbi : foundPbis) {
+            if (pbi.isLocked()) {
+                throw new PbiLockedException();
+            }
+        }
+
+        for (Pbi pbi : foundPbis) {
             pbi.setSprint(sprint);
             pbi.touchUpdatedAt();
         }
         pbiRepository.saveAll(foundPbis);
 
         Instant now = Instant.now();
+        for (Pbi pbi : foundPbis) {
+            if (pbi.isLocked()) {
+                throw new PbiLockedException();
+            }
+        }
+
         for (Pbi pbi : foundPbis) {
             if (!sprintPbiRepository.existsBySprintIdAndPbiId(sprint.getId(), pbi.getId())) {
                 SprintPbi sprintPbi = new SprintPbi();

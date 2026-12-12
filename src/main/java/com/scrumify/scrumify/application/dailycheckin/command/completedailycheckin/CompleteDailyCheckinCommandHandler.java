@@ -109,7 +109,7 @@ public class CompleteDailyCheckinCommandHandler {
                 .map(w -> w.getTimeHours() == null ? BigDecimal.ZERO : w.getTimeHours())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal newlyLoggedTargetDateHours = BigDecimal.ZERO;
+        BigDecimal newlyLoggedHours = BigDecimal.ZERO;
         List<CompleteDailyCheckinCommand.TaskUpdateItem> updates = command.taskUpdates();
         if (updates != null) {
             for (CompleteDailyCheckinCommand.TaskUpdateItem item : updates) {
@@ -146,14 +146,12 @@ public class CompleteDailyCheckinCommandHandler {
                     worklog.setDescription(item.description());
                     worklogRepository.save(worklog);
 
-                    if (effectiveLogDate.equals(targetDate)) {
-                        newlyLoggedTargetDateHours = newlyLoggedTargetDateHours.add(item.timeHours());
-                    }
+                    newlyLoggedHours = newlyLoggedHours.add(item.timeHours());
                 }
             }
         }
 
-        BigDecimal totalLoggedHours = existingTargetDateHours.add(newlyLoggedTargetDateHours);
+        BigDecimal totalLoggedHours = existingTargetDateHours.add(newlyLoggedHours);
         int assignedTasksCount = taskRepository.findActiveAssignedToUserInSprint(userId, sprintId).size();
 
         DailyCheckinStatus status;

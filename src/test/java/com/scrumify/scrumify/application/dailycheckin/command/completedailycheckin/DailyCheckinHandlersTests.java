@@ -254,6 +254,15 @@ class DailyCheckinHandlersTests {
         verify(worklogRepository).save(argThat(w ->
                 w.getLogDate().equals(TARGET_DATE) && w.getTimeHours().compareTo(new BigDecimal("1.50")) == 0));
 
+        // 1b. LOGGED via taskUpdates with logDate = CHECKIN_DATE
+        DailyCheckinResult loggedToday = handler.handle(new CompleteDailyCheckinCommand(
+                project.getId(),
+                activeSprint.getId(),
+                List.of(new CompleteDailyCheckinCommand.TaskUpdateItem(
+                        task.getId(), TaskStatus.DONE, new BigDecimal("2.00"), CHECKIN_DATE, "Today log")),
+                null, null));
+        assertThat(loggedToday.status()).isEqualTo("LOGGED");
+
         // 2. ACKNOWLEDGED when no assigned tasks and no worklogs
         when(taskRepository.findActiveAssignedToUserInSprint(user.getId(), activeSprint.getId()))
                 .thenReturn(List.of());

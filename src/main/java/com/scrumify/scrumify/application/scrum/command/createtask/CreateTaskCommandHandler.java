@@ -18,6 +18,7 @@ import com.scrumify.scrumify.domain.entity.task.TaskWorkType;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
@@ -67,6 +68,9 @@ public class CreateTaskCommandHandler {
         var projectId = project.getId();
         if (!pbi.getBacklog().getProject().getId().equals(projectId)) {
             throw new PbiNotFoundException();
+        }
+        if (pbi.isLocked()) {
+            throw new PbiLockedException();
         }
 
         User assignee = null;

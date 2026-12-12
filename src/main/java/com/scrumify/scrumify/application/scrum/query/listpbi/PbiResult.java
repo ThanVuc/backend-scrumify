@@ -21,7 +21,9 @@ public record PbiResult(
         UserSummaryResult createdBy,
         Instant createdAt,
         Instant updatedAt,
-        Instant archivedAt) {
+        Instant archivedAt,
+        boolean isLocked,
+        Instant lockedAt) {
 
     public record EpicSummaryResult(UUID id, String name) {
     }
@@ -57,6 +59,8 @@ public record PbiResult(
                 createdBySummary,
                 pbi.getCreatedAt(),
                 pbi.getUpdatedAt(),
-                pbi.getArchivedAt());
+                pbi.getArchivedAt(),
+                pbi.isLocked(),
+                pbi.getLockedAt());
     }
 }

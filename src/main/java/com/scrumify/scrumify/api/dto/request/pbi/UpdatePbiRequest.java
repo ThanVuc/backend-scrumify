@@ -1,5 +1,6 @@
 package com.scrumify.scrumify.api.dto.request.pbi;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
@@ -34,6 +35,9 @@ public class UpdatePbiRequest {
 
     private UUID sprintId;
     private boolean sprintIdPresent;
+
+    private List<UUID> linkedPbiIds;
+    private boolean linkedPbiIdsPresent;
 
     private Boolean moveToTop;
     private Boolean archived;
@@ -78,6 +82,12 @@ public class UpdatePbiRequest {
     public void setSprintId(UUID sprintId) {
         this.sprintId = sprintId;
         this.sprintIdPresent = true;
+    }
+
+    @JsonSetter("linkedPbiIds")
+    public void setLinkedPbiIds(List<UUID> linkedPbiIds) {
+        this.linkedPbiIds = linkedPbiIds;
+        this.linkedPbiIdsPresent = true;
     }
 
     public void setMoveToTop(Boolean moveToTop) {

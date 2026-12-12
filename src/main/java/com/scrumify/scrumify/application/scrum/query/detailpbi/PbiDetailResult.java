@@ -8,5 +8,6 @@ import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 public record PbiDetailResult(
         PbiResult pbi,
         List<TaskItemResult> tasks,
-        List<CommentResult> comments) {
+        List<CommentResult> comments,
+        List<PbiLinkItemResult> linkedPbis) {
 }

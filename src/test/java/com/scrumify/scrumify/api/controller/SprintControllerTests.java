@@ -186,7 +186,7 @@ class SprintControllerTests {
                 pbiId, "SCRUM-12", backlogId, null, null,
                 new PbiResult.SprintSummaryResult(sprintId, "Sprint 1", "COMPLETED"),
                 "Done PBI", null, "DONE", "HIGH", 5,
-                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null);
+                new PbiResult.UserSummaryResult(userId, "Alex"), now, now, null, true, now);
         when(updateSprintStatusCommandHandler.handle(any()))
                 .thenReturn(new SprintStatusResult(sprint, List.of(donePbi), List.of()));
         mockMvc.perform(patch("/api/v1/projects/{projectId}/sprints/{sprintId}/status", projectId, sprintId)

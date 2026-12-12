@@ -12,6 +12,7 @@ import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.scrum.command.createcomment.CommentResult;
 import com.scrumify.scrumify.application.scrum.query.listpbi.PbiResult;
 import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
+import com.scrumify.scrumify.application.scrum.repository.PbiLinkRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
@@ -28,6 +29,7 @@ public class DetailPbiQueryHandler {
     private final TaskRepository taskRepository;
     private final CommentRepository commentRepository;
     private final WorklogRepository worklogRepository;
+    private final PbiLinkRepository pbiLinkRepository;
 
     public DetailPbiQueryHandler(
             CurrentUserService currentUserService,
@@ -35,13 +37,15 @@ public class DetailPbiQueryHandler {
             ProjectRepository projectRepository,
             TaskRepository taskRepository,
             CommentRepository commentRepository,
-            WorklogRepository worklogRepository) {
+            WorklogRepository worklogRepository,
+            PbiLinkRepository pbiLinkRepository) {
         this.currentUserService = currentUserService;
         this.pbiRepository = pbiRepository;
         this.projectRepository = projectRepository;
         this.taskRepository = taskRepository;
         this.commentRepository = commentRepository;
         this.worklogRepository = worklogRepository;
+        this.pbiLinkRepository = pbiLinkRepository;
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +73,10 @@ public class DetailPbiQueryHandler {
         var comments = commentRepository.findByPbiIdOrderByCreatedAtAsc(pbi.getId()).stream()
                 .map(CommentResult::from)
                 .toList();
+        var linkedPbis = pbiLinkRepository.findByPbiIdOrderByCreatedAtDesc(pbi.getId()).stream()
+                .map(link -> PbiLinkItemResult.from(link, pbi.getId()))
+                .toList();
 
-        return new PbiDetailResult(pbiResult, tasks, comments);
+        return new PbiDetailResult(pbiResult, tasks, comments, linkedPbis);
     }
 }

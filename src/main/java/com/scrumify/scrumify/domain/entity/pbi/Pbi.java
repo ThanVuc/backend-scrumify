@@ -96,6 +96,14 @@ public class Pbi {
     @Setter
     private Instant archivedAt;
 
+    @Column(name = "locked_at")
+    @Setter
+    private Instant lockedAt;
+
+    public boolean isLocked() {
+        return this.lockedAt != null;
+    }
+
     public void touchUpdatedAt() {
         this.updatedAt = Instant.now();
     }

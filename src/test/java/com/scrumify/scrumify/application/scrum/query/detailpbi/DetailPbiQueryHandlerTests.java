@@ -17,12 +17,14 @@ import org.junit.jupiter.api.Test;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
 import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
+import com.scrumify.scrumify.application.scrum.repository.PbiLinkRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.backlog.Backlog;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
+import com.scrumify.scrumify.domain.entity.pbi.PbiLink;
 import com.scrumify.scrumify.domain.entity.pbi.PbiPriority;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.project.Project;
@@ -42,6 +44,7 @@ class DetailPbiQueryHandlerTests {
     private TaskRepository taskRepository;
     private CommentRepository commentRepository;
     private WorklogRepository worklogRepository;
+    private PbiLinkRepository pbiLinkRepository;
     private DetailPbiQueryHandler handler;
 
     private User user;
@@ -57,9 +60,10 @@ class DetailPbiQueryHandlerTests {
         taskRepository = mock(TaskRepository.class);
         commentRepository = mock(CommentRepository.class);
         worklogRepository = mock(WorklogRepository.class);
+        pbiLinkRepository = mock(PbiLinkRepository.class);
         handler = new DetailPbiQueryHandler(
                 currentUserService, pbiRepository, projectRepository,
-                taskRepository, commentRepository, worklogRepository);
+                taskRepository, commentRepository, worklogRepository, pbiLinkRepository);
 
         user = new User("Alex", "alex@example.com", "hash", UserRole.MEMBER, UserStatus.ACTIVE, null);
         project = new Project(user, "Scrumify", "SCRUM", "desc");
@@ -94,9 +98,35 @@ class DetailPbiQueryHandlerTests {
         when(taskRepository.findActiveByPbiIdOrderByCreatedAtAsc(pbi.getId())).thenReturn(List.of(task));
         when(worklogRepository.sumTimeHoursByTaskIdIn(List.of(task.getId())))
                 .thenReturn(Map.of(task.getId(), new BigDecimal("2.50")));
+        Pbi otherPbi = new Pbi();
+        otherPbi.setBacklog(backlog);
+        otherPbi.setCreatedBy(user);
+        otherPbi.setCode("SCRUM-9");
+        otherPbi.setTitle("Locked PBI");
+        otherPbi.setStatus(PbiStatus.DONE);
+        otherPbi.setPriority(PbiPriority.LOW);
+        otherPbi.setLockedAt(java.time.Instant.now());
+
+        PbiLink outgoing = new PbiLink();
+        outgoing.setSourcePbi(pbi);
+        outgoing.setTargetPbi(otherPbi);
+        outgoing.setCreatedBy(user);
+
+        PbiLink incoming = new PbiLink();
+        incoming.setSourcePbi(otherPbi);
+        incoming.setTargetPbi(pbi);
+        incoming.setCreatedBy(user);
+
         when(commentRepository.findByPbiIdOrderByCreatedAtAsc(pbi.getId())).thenReturn(List.of());
+        when(pbiLinkRepository.findByPbiIdOrderByCreatedAtDesc(pbi.getId()))
+                .thenReturn(List.of(outgoing, incoming));
 
         PbiDetailResult result = handler.handle(new DetailPbiQuery(pbi.getId()));
+
+        assertThat(result.linkedPbis()).hasSize(2);
+        assertThat(result.linkedPbis().get(0).direction()).isEqualTo("OUTGOING");
+        assertThat(result.linkedPbis().get(0).pbi().isLocked()).isTrue();
+        assertThat(result.linkedPbis().get(1).direction()).isEqualTo("INCOMING");
 
         assertThat(result.pbi().id()).isEqualTo(pbi.getId());
         assertThat(result.pbi().createdBy().id()).isEqualTo(user.getId());
