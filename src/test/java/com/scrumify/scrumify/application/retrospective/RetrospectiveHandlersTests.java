@@ -223,6 +223,37 @@ class RetrospectiveHandlersTests {
                 project.getId(), activeSprint.getId(),
                 List.of("Again"), List.of("Again"))))
                 .isInstanceOf(RetrospectiveAlreadySubmittedException.class);
+
+        // COMPLETED sprint is allowed while retro is COLLECTING
+        Sprint completedSprint = new Sprint();
+        completedSprint.setProject(project);
+        completedSprint.setStatus(SprintStatus.COMPLETED);
+        var completedRetro = new SprintRetrospective();
+        completedRetro.setProject(project);
+        completedRetro.setSprint(completedSprint);
+        when(sprintRepository.findByIdAndProjectId(completedSprint.getId(), project.getId()))
+                .thenReturn(Optional.of(completedSprint));
+        when(retrospectiveRepository.findBySprintId(completedSprint.getId()))
+                .thenReturn(Optional.of(completedRetro));
+        when(submissionRepository.existsByRetrospectiveIdAndUserId(completedRetro.getId(), ownerUser.getId()))
+                .thenReturn(false);
+        when(submissionRepository.countByRetrospectiveId(completedRetro.getId())).thenReturn(1L);
+
+        SubmitReflectionResult completedSprintResult = handler.handle(new SubmitReflectionCommand(
+                project.getId(), completedSprint.getId(),
+                List.of("Smooth release"), List.of("More tests")));
+        assertThat(completedSprintResult.status()).isEqualTo("COLLECTING");
+
+        // PLANNED sprint is rejected
+        Sprint plannedSprint = new Sprint();
+        plannedSprint.setProject(project);
+        plannedSprint.setStatus(SprintStatus.PLANNED);
+        when(sprintRepository.findByIdAndProjectId(plannedSprint.getId(), project.getId()))
+                .thenReturn(Optional.of(plannedSprint));
+        assertThatThrownBy(() -> handler.handle(new SubmitReflectionCommand(
+                project.getId(), plannedSprint.getId(),
+                List.of("Good"), List.of("Bad"))))
+                .isInstanceOf(RetrospectiveInvalidStateException.class);
     }
 
     @Test

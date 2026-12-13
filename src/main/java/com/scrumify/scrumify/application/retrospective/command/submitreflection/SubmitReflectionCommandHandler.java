@@ -53,9 +53,9 @@ public class SubmitReflectionCommandHandler {
         accessGuard.requireProjectMember(command.projectId(), userId);
         Sprint sprint = accessGuard.requireSprintInProject(command.sprintId(), command.projectId());
 
-        if (sprint.getStatus() != SprintStatus.ACTIVE) {
+        if (sprint.getStatus() == SprintStatus.PLANNED) {
             throw new RetrospectiveInvalidStateException(
-                    "Reflections can only be submitted while the Sprint is ACTIVE");
+                    "Reflections can only be submitted for ACTIVE or COMPLETED Sprints");
         }
 
         SprintRetrospective retro = retrospectiveRepository.findBySprintId(sprint.getId())
