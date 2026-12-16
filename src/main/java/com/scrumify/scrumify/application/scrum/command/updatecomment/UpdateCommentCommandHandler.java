@@ -11,6 +11,7 @@ import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
 import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.domain.exception.CommentForbiddenException;
 import com.scrumify.scrumify.domain.exception.CommentNotFoundException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
@@ -41,24 +42,30 @@ public class UpdateCommentCommandHandler {
                 .orElseThrow(CommentNotFoundException::new);
 
         UUID projectId;
+        boolean locked;
         if (comment.getTask() != null) {
             var task = comment.getTask();
             if (task.getArchivedAt() != null) {
                 throw new TaskNotFoundException();
             }
             projectId = task.getPbi().getBacklog().getProject().getId();
+            locked = task.getPbi().isLocked();
         } else if (comment.getPbi() != null) {
             var pbi = comment.getPbi();
             if (pbi.getArchivedAt() != null) {
                 throw new PbiNotFoundException();
             }
             projectId = pbi.getBacklog().getProject().getId();
+            locked = pbi.isLocked();
         } else {
             throw new CommentNotFoundException();
         }
 
         if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
             throw new CommentNotFoundException();
+        }
+        if (locked) {
+            throw new PbiLockedException();
         }
 
         if (!comment.getUser().getId().equals(claim.id())) {

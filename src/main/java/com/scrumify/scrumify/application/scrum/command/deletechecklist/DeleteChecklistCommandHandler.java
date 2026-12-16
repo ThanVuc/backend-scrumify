@@ -9,6 +9,7 @@ import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.scrum.repository.ChecklistRepository;
 import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.domain.exception.ChecklistNotFoundException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
@@ -45,6 +46,9 @@ public class DeleteChecklistCommandHandler {
         var projectId = task.getPbi().getBacklog().getProject().getId();
         if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
             throw new ChecklistNotFoundException();
+        }
+        if (task.getPbi().isLocked()) {
+            throw new PbiLockedException();
         }
 
         checklistRepository.delete(checklist);

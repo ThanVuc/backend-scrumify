@@ -10,6 +10,7 @@ import com.scrumify.scrumify.application.scrum.repository.CommentRepository;
 import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.domain.entity.comment.Comment;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.PbiNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
@@ -50,6 +51,9 @@ public class CreatePbiCommentCommandHandler {
         var projectId = pbi.getBacklog().getProject().getId();
         if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
             throw new PbiNotFoundException();
+        }
+        if (pbi.isLocked()) {
+            throw new PbiLockedException();
         }
 
         var comment = new Comment();

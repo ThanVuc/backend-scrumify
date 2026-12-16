@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 import com.scrumify.scrumify.domain.exception.WorklogNotFoundException;
@@ -45,6 +46,9 @@ public class DeleteWorklogCommandHandler {
         var projectId = task.getPbi().getBacklog().getProject().getId();
         if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
             throw new WorklogNotFoundException();
+        }
+        if (task.getPbi().isLocked()) {
+            throw new PbiLockedException();
         }
 
         worklogRepository.delete(worklog);

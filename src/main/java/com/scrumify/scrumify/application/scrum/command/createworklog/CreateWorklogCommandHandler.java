@@ -11,6 +11,7 @@ import com.scrumify.scrumify.application.scrum.repository.WorklogRepository;
 import com.scrumify.scrumify.domain.entity.user.UserStatus;
 import com.scrumify.scrumify.domain.entity.worklog.Worklog;
 import com.scrumify.scrumify.domain.exception.InvalidAssigneeException;
+import com.scrumify.scrumify.domain.exception.PbiLockedException;
 import com.scrumify.scrumify.domain.exception.TaskNotFoundException;
 import com.scrumify.scrumify.domain.exception.UserNotFoundException;
 
@@ -48,6 +49,9 @@ public class CreateWorklogCommandHandler {
         var projectId = task.getPbi().getBacklog().getProject().getId();
         if (!memberRepository.existsByProjectIdAndUserId(projectId, claim.id())) {
             throw new TaskNotFoundException();
+        }
+        if (task.getPbi().isLocked()) {
+            throw new PbiLockedException();
         }
 
         var assignee = userRepository.findById(command.assigneeId())
