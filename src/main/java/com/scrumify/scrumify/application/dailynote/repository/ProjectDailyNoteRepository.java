@@ -10,6 +10,8 @@ import com.scrumify.scrumify.domain.entity.dailynote.ProjectDailyNote;
 public interface ProjectDailyNoteRepository {
     Optional<ProjectDailyNote> findByProjectIdAndNoteDate(UUID projectId, LocalDate noteDate);
 
+    boolean existsByProjectId(UUID projectId);
+
     ProjectDailyNote saveAndFlush(ProjectDailyNote note);
 
     int updateWithVersion(

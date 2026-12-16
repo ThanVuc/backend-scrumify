@@ -9,10 +9,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.scrumify.scrumify.domain.entity.retrospective.RetrospectiveStatus;
 import com.scrumify.scrumify.domain.entity.retrospective.SprintRetrospective;
 
 public interface JpaSprintRetrospectiveRepository extends JpaRepository<SprintRetrospective, UUID> {
     Optional<SprintRetrospective> findBySprintId(UUID sprintId);
+
+    boolean existsByProjectIdAndStatus(UUID projectId, RetrospectiveStatus status);
 
     @Query("""
             select r from SprintRetrospective r

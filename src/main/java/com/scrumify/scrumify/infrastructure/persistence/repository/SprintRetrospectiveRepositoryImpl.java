@@ -7,6 +7,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import com.scrumify.scrumify.application.retrospective.repository.SprintRetrospectiveRepository;
+import com.scrumify.scrumify.domain.entity.retrospective.RetrospectiveStatus;
 import com.scrumify.scrumify.domain.entity.retrospective.SprintRetrospective;
 import com.scrumify.scrumify.infrastructure.persistence.jpa.JpaSprintRetrospectiveRepository;
 
@@ -34,5 +35,10 @@ public class SprintRetrospectiveRepositoryImpl implements SprintRetrospectiveRep
                 projectId, excludeSprintId, PageRequest.of(0, 1))
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public boolean existsByProjectIdAndStatus(UUID projectId, RetrospectiveStatus status) {
+        return jpaRepository.existsByProjectIdAndStatus(projectId, status);
     }
 }

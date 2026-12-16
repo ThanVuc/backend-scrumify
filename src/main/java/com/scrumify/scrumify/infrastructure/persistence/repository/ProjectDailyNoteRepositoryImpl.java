@@ -25,6 +25,11 @@ public class ProjectDailyNoteRepositoryImpl implements ProjectDailyNoteRepositor
     }
 
     @Override
+    public boolean existsByProjectId(UUID projectId) {
+        return jpaRepository.existsByProjectId(projectId);
+    }
+
+    @Override
     public ProjectDailyNote saveAndFlush(ProjectDailyNote note) {
         return jpaRepository.saveAndFlush(note);
     }

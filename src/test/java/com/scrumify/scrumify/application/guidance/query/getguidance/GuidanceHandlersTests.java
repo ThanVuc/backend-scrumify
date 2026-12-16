@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import com.scrumify.scrumify.application.auth.repository.UserRepository;
 import com.scrumify.scrumify.application.common.interfaces.CurrentUserService;
 import com.scrumify.scrumify.application.common.model.JwtClaim;
+import com.scrumify.scrumify.application.dailynote.repository.ProjectDailyNoteRepository;
 import com.scrumify.scrumify.application.guidance.command.dismissstarterguideline.DismissStarterGuidelineCommand;
 import com.scrumify.scrumify.application.guidance.command.dismissstarterguideline.DismissStarterGuidelineCommandHandler;
 import com.scrumify.scrumify.application.guidance.command.dismissstarterguideline.DismissStarterGuidelineCommandValidator;
@@ -38,6 +39,7 @@ import com.scrumify.scrumify.application.guidance.support.StarterProgressEvaluat
 import com.scrumify.scrumify.application.guidance.support.rule.PbiGuidanceRule;
 import com.scrumify.scrumify.application.guidance.support.rule.SprintGuidanceRule;
 import com.scrumify.scrumify.application.guidance.support.rule.TaskGuidanceRule;
+import com.scrumify.scrumify.application.retrospective.repository.SprintRetrospectiveRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
@@ -45,6 +47,7 @@ import com.scrumify.scrumify.application.scrum.repository.TaskRepository;
 import com.scrumify.scrumify.domain.entity.guidance.StarterGuidelineDismissal;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.project.Project;
+import com.scrumify.scrumify.domain.entity.retrospective.RetrospectiveStatus;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
@@ -63,6 +66,8 @@ class GuidanceHandlersTests {
     private PbiRepository pbiRepository;
     private TaskRepository taskRepository;
     private SprintRepository sprintRepository;
+    private ProjectDailyNoteRepository dailyNoteRepository;
+    private SprintRetrospectiveRepository retrospectiveRepository;
     private GuidanceSnapshotRepository guidanceSnapshotRepository;
 
     private StarterProgressEvaluator starterProgressEvaluator;
@@ -84,10 +89,13 @@ class GuidanceHandlersTests {
         pbiRepository = mock(PbiRepository.class);
         taskRepository = mock(TaskRepository.class);
         sprintRepository = mock(SprintRepository.class);
+        dailyNoteRepository = mock(ProjectDailyNoteRepository.class);
+        retrospectiveRepository = mock(SprintRetrospectiveRepository.class);
         guidanceSnapshotRepository = mock(GuidanceSnapshotRepository.class);
 
         starterProgressEvaluator = new StarterProgressEvaluator(
-                preferenceRepository, pbiRepository, taskRepository, sprintRepository);
+                preferenceRepository, pbiRepository, taskRepository, sprintRepository,
+                dailyNoteRepository, retrospectiveRepository);
         detectGuidanceEvaluator = new DetectGuidanceEvaluator(
                 guidanceSnapshotRepository,
                 List.of(new SprintGuidanceRule(), new PbiGuidanceRule(), new TaskGuidanceRule()));
@@ -122,21 +130,26 @@ class GuidanceHandlersTests {
         when(sprintRepository.existsByProjectIdAndStatusIn(
                 project.getId(), List.of(SprintStatus.ACTIVE, SprintStatus.COMPLETED)))
                 .thenReturn(false);
+        when(dailyNoteRepository.existsByProjectId(project.getId())).thenReturn(true);
+        when(retrospectiveRepository.existsByProjectIdAndStatus(project.getId(), RetrospectiveStatus.COMPLETED))
+                .thenReturn(false);
 
         GetGuidanceQueryResult partialResult = getGuidanceQueryHandler.handle(
                 new GetGuidanceQuery(project.getId(), GuidanceContext.ALL, null));
         GetGuidanceQueryResult.StarterResult partial = partialResult.starter();
-        assertThat(partial.completedStepsCount()).isEqualTo(2);
-        assertThat(partial.totalStepsCount()).isEqualTo(4);
+        assertThat(partial.completedStepsCount()).isEqualTo(3);
+        assertThat(partial.totalStepsCount()).isEqualTo(6);
         assertThat(partial.completed()).isFalse();
         assertThat(partial.dismissed()).isFalse();
         assertThat(partial.visible()).isTrue();
-        assertThat(partial.steps()).hasSize(4);
+        assertThat(partial.steps()).hasSize(6);
 
-        // All 4 completed -> visible becomes false
+        // All 6 completed -> visible becomes false
         when(taskRepository.existsActiveByProjectId(project.getId())).thenReturn(true);
         when(sprintRepository.existsByProjectIdAndStatusIn(
                 project.getId(), List.of(SprintStatus.ACTIVE, SprintStatus.COMPLETED)))
+                .thenReturn(true);
+        when(retrospectiveRepository.existsByProjectIdAndStatus(project.getId(), RetrospectiveStatus.COMPLETED))
                 .thenReturn(true);
         GetGuidanceQueryResult.StarterResult allDone = getGuidanceQueryHandler.handle(
                 new GetGuidanceQuery(project.getId(), GuidanceContext.ALL, null)).starter();

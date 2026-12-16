@@ -15,6 +15,8 @@ import com.scrumify.scrumify.domain.entity.dailynote.ProjectDailyNote;
 public interface JpaProjectDailyNoteRepository extends JpaRepository<ProjectDailyNote, UUID> {
     Optional<ProjectDailyNote> findByProjectIdAndNoteDate(UUID projectId, LocalDate noteDate);
 
+    boolean existsByProjectId(UUID projectId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update ProjectDailyNote n
