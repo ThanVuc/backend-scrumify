@@ -211,4 +211,23 @@ class UpdatePbiCommandHandlerTests {
                 false, null, null, null)))
                 .isInstanceOf(PbiLockedException.class);
     }
+
+    @Test
+    void handle_setsCompletedAtOnDoneAndClearsWhenMovedOutOfDone() {
+        assertThat(pbi.getCompletedAt()).isNull();
+
+        handler.handle(new UpdatePbiCommand(
+                pbi.getId(), false, null, false, null, false, null,
+                false, null, false, null, true, PbiStatus.DONE, false, null,
+                false, null, null, null));
+        assertThat(pbi.getStatus()).isEqualTo(PbiStatus.DONE);
+        assertThat(pbi.getCompletedAt()).isNotNull();
+
+        handler.handle(new UpdatePbiCommand(
+                pbi.getId(), false, null, false, null, false, null,
+                false, null, false, null, true, PbiStatus.INPROGRESS, false, null,
+                false, null, null, null));
+        assertThat(pbi.getStatus()).isEqualTo(PbiStatus.INPROGRESS);
+        assertThat(pbi.getCompletedAt()).isNull();
+    }
 }

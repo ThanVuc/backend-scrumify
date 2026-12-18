@@ -100,6 +100,10 @@ public class Pbi {
     @Setter
     private Instant lockedAt;
 
+    @Column(name = "completed_at")
+    @Setter
+    private Instant completedAt;
+
     public boolean isLocked() {
         return this.lockedAt != null;
     }

@@ -108,6 +108,10 @@ public class Task {
     @Setter
     private Instant archivedAt;
 
+    @Column(name = "completed_at")
+    @Setter
+    private Instant completedAt;
+
     public void touchUpdatedAt() {
         this.updatedAt = Instant.now();
     }

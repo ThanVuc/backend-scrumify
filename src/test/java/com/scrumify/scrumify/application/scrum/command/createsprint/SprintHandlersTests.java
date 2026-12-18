@@ -271,9 +271,14 @@ class SprintHandlersTests {
         var memberRepository = mock(MemberRepository.class);
         var retrospectiveRepository = mock(SprintRetrospectiveRepository.class);
         var submissionRepository = mock(RetrospectiveSubmissionRepository.class);
+        var statisticRepository = mock(
+                com.scrumify.scrumify.application.statistic.repository.StatisticRepository.class);
+        var snapshotRepository = mock(
+                com.scrumify.scrumify.application.statistic.repository.SprintCompletionSnapshotRepository.class);
         var handler = new UpdateSprintStatusCommandHandler(
                 currentUserService, projectRepository, sprintRepository, pbiRepository,
-                memberRepository, retrospectiveRepository, submissionRepository);
+                memberRepository, retrospectiveRepository, submissionRepository,
+                statisticRepository, snapshotRepository);
 
         Sprint planned = buildSprint("SCRUM-20", "Sprint 1", SprintStatus.PLANNED);
         when(sprintRepository.findByIdAndProjectIdWithCreator(planned.getId(), project.getId()))

@@ -125,6 +125,13 @@ public class UpdateTaskCommandHandler {
             task.setDescription(command.description());
         }
         if (command.statusPresent()) {
+            if (command.status() == TaskStatus.DONE) {
+                if (previousStatus != TaskStatus.DONE || task.getCompletedAt() == null) {
+                    task.setCompletedAt(Instant.now());
+                }
+            } else {
+                task.setCompletedAt(null);
+            }
             task.setStatus(command.status());
         }
         if (command.isDebtPresent()) {

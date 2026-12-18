@@ -1,5 +1,7 @@
 package com.scrumify.scrumify.application.scrum.command.updatesprintstatus;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,9 +18,14 @@ import com.scrumify.scrumify.application.scrum.repository.MemberRepository;
 import com.scrumify.scrumify.application.scrum.repository.PbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.ProjectRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
+import com.scrumify.scrumify.application.statistic.model.SprintTaskStatRow;
+import com.scrumify.scrumify.application.statistic.repository.SprintCompletionSnapshotRepository;
+import com.scrumify.scrumify.application.statistic.repository.StatisticRepository;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
+import com.scrumify.scrumify.domain.entity.statistic.SprintCompletionSnapshot;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.exception.ProjectNotFoundException;
 import com.scrumify.scrumify.domain.exception.RetrospectiveInvalidStateException;
 import com.scrumify.scrumify.domain.exception.SprintActiveAlreadyExistsException;
@@ -35,6 +42,8 @@ public class UpdateSprintStatusCommandHandler {
     private final MemberRepository memberRepository;
     private final SprintRetrospectiveRepository retrospectiveRepository;
     private final RetrospectiveSubmissionRepository submissionRepository;
+    private final StatisticRepository statisticRepository;
+    private final SprintCompletionSnapshotRepository snapshotRepository;
 
     public UpdateSprintStatusCommandHandler(
             CurrentUserService currentUserService,
@@ -43,7 +52,9 @@ public class UpdateSprintStatusCommandHandler {
             PbiRepository pbiRepository,
             MemberRepository memberRepository,
             SprintRetrospectiveRepository retrospectiveRepository,
-            RetrospectiveSubmissionRepository submissionRepository) {
+            RetrospectiveSubmissionRepository submissionRepository,
+            StatisticRepository statisticRepository,
+            SprintCompletionSnapshotRepository snapshotRepository) {
         this.currentUserService = currentUserService;
         this.projectRepository = projectRepository;
         this.sprintRepository = sprintRepository;
@@ -51,6 +62,8 @@ public class UpdateSprintStatusCommandHandler {
         this.memberRepository = memberRepository;
         this.retrospectiveRepository = retrospectiveRepository;
         this.submissionRepository = submissionRepository;
+        this.statisticRepository = statisticRepository;
+        this.snapshotRepository = snapshotRepository;
     }
 
     @Transactional
@@ -104,6 +117,42 @@ public class UpdateSprintStatusCommandHandler {
                 unfinishedEntities.add(pbi);
             }
         }
+
+        List<SprintTaskStatRow> sprintTasks = statisticRepository.findActiveTasksBySprintId(sprint.getId());
+        BigDecimal loggedHours = statisticRepository.sumTotalLoggedHoursForSprint(sprint.getId());
+
+        int committedStoryPoints = 0;
+        int deliveredStoryPoints = 0;
+        for (Pbi pbi : sprintPbis) {
+            int sp = pbi.getStoryPoints() == null ? 0 : pbi.getStoryPoints();
+            committedStoryPoints += sp;
+            if (pbi.getStatus() == PbiStatus.DONE) {
+                deliveredStoryPoints += sp;
+            }
+        }
+
+        int completedTasksCount = 0;
+        BigDecimal estimatedHours = BigDecimal.ZERO;
+        for (SprintTaskStatRow task : sprintTasks) {
+            if (task.status() == TaskStatus.DONE) {
+                completedTasksCount++;
+            }
+            if (task.estimatedTimeHour() != null) {
+                estimatedHours = estimatedHours.add(task.estimatedTimeHour());
+            }
+        }
+
+        SprintCompletionSnapshot snapshot = new SprintCompletionSnapshot();
+        snapshot.setSprint(sprint);
+        snapshot.setCommittedStoryPoints(committedStoryPoints);
+        snapshot.setDeliveredStoryPoints(deliveredStoryPoints);
+        snapshot.setCommittedPbisCount(sprintPbis.size());
+        snapshot.setCompletedPbisCount(doneEntities.size());
+        snapshot.setTotalTasksCount(sprintTasks.size());
+        snapshot.setCompletedTasksCount(completedTasksCount);
+        snapshot.setEstimatedHours(estimatedHours.setScale(2, RoundingMode.HALF_UP));
+        snapshot.setLoggedHours((loggedHours == null ? BigDecimal.ZERO : loggedHours).setScale(2, RoundingMode.HALF_UP));
+        snapshotRepository.save(snapshot);
 
         Instant completedAt = Instant.now();
         List<Pbi> modifiedPbis = new ArrayList<>();

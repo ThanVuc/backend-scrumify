@@ -24,6 +24,7 @@ import com.scrumify.scrumify.domain.entity.dailycheckin.NoWorklogReason;
 import com.scrumify.scrumify.domain.entity.sprint.Sprint;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.task.Task;
+import com.scrumify.scrumify.domain.entity.task.TaskStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
 import com.scrumify.scrumify.domain.entity.worklog.Worklog;
 import com.scrumify.scrumify.domain.exception.DailyCheckinAlreadyCompletedException;
@@ -131,6 +132,13 @@ public class CompleteDailyCheckinCommandHandler {
                 }
 
                 if (item.status() != null) {
+                    if (item.status() == TaskStatus.DONE) {
+                        if (task.getStatus() != TaskStatus.DONE || task.getCompletedAt() == null) {
+                            task.setCompletedAt(Instant.now(clock));
+                        }
+                    } else {
+                        task.setCompletedAt(null);
+                    }
                     task.setStatus(item.status());
                     task.touchUpdatedAt();
                     taskRepository.save(task);

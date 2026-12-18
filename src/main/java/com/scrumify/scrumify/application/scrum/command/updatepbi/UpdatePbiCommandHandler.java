@@ -22,6 +22,7 @@ import com.scrumify.scrumify.application.scrum.repository.SprintPbiRepository;
 import com.scrumify.scrumify.application.scrum.repository.SprintRepository;
 import com.scrumify.scrumify.domain.entity.pbi.Pbi;
 import com.scrumify.scrumify.domain.entity.pbi.PbiLink;
+import com.scrumify.scrumify.domain.entity.pbi.PbiStatus;
 import com.scrumify.scrumify.domain.entity.sprint.SprintPbi;
 import com.scrumify.scrumify.domain.entity.sprint.SprintStatus;
 import com.scrumify.scrumify.domain.entity.user.User;
@@ -141,6 +142,13 @@ public class UpdatePbiCommandHandler {
             pbi.setStoryPoints(command.storyPoints());
         }
         if (command.statusPresent()) {
+            if (command.status() == PbiStatus.DONE) {
+                if (pbi.getStatus() != PbiStatus.DONE || pbi.getCompletedAt() == null) {
+                    pbi.setCompletedAt(Instant.now());
+                }
+            } else {
+                pbi.setCompletedAt(null);
+            }
             pbi.setStatus(command.status());
         }
         if (Boolean.TRUE.equals(command.moveToTop())) {
